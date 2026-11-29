@@ -121,26 +121,28 @@
               ><span><b class="dot freelance"></b>Freelance</span>
             </div>
           </section>
-          <aside class="panel agenda">
-            <p class="agenda-label">Agenda do dia</p>
-            <h2 id="day-title"></h2>
-            <div id="agenda-content" aria-live="polite">
-              <p class="muted" id="agenda-empty">Sem registos para este dia.</p>
-              <ul id="agenda-list"></ul>
-            </div>
-            <button id="add-day">+ Registar neste dia</button>
-            <div id="project-section" hidden>
-              <h3>Freelance por projeto</h3>
-              <ul id="projects"></ul>
-            </div>
+          <aside id="project-section" class="panel agenda" hidden>
+            <h2>Freelance por projeto</h2>
+            <ul id="projects"></ul>
           </aside>
         </div>
       </section>
     </main>
+    <dialog id="day-dialog" class="agenda" aria-labelledby="day-title">
+      <div class="toolbar">
+        <h2 id="day-title"></h2>
+        <button id="close-day" aria-label="Fechar" type="button">×</button>
+      </div>
+      <div id="agenda-content" aria-live="polite">
+        <p class="muted" id="agenda-empty">Sem registos para este dia.</p>
+        <ul id="agenda-list"></ul>
+      </div>
+      <button class="primary" id="new-day-entry" type="button">Novo registo</button>
+    </dialog>
     <dialog id="profile-dialog" aria-labelledby="profile-title">
       <form id="profile-form">
         <div class="toolbar">
-          <h2 id="profile-title">Tarifas do perfil</h2>
+          <h2 id="profile-title">Perfil</h2>
           <button id="close-profile" aria-label="Fechar" type="button">×</button>
         </div>
         <label
@@ -159,11 +161,15 @@
             maxlength="12"
         /></label>
         <p class="field-hint">É a tarifa padrão para novos trabalhos freelance sem valor total definido.</p>
+        <label class="theme-option">
+          <span>Modo escuro<small>Guardado neste navegador para esta conta.</small></span>
+          <input id="dark-mode" type="checkbox" role="switch" />
+        </label>
         <p id="profile-error" class="error" role="alert"></p>
         <button class="primary" id="save-profile">Guardar tarifas</button>
       </form>
     </dialog>
-    <dialog id="editor">
+    <dialog id="editor" aria-labelledby="editor-title">
       <form id="entry-form">
         <div class="toolbar">
           <h2 id="editor-title">Novo registo</h2>

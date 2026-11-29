@@ -56,6 +56,7 @@ async function api(path, method = 'GET', body) {
 function setAccount(user) {
   account = user;
   accountVersion++;
+  applyTheme(readTheme(user));
   $('auth').hidden = Boolean(user);
   $('dashboard').hidden = $('account').hidden = !user;
   if (user) {
@@ -68,6 +69,7 @@ function setAccount(user) {
   } else {
     showMonthPicker(false);
     if (profileDialog.open) profileDialog.close();
+    if (dayDialog.open) dayDialog.close();
     if ($('editor').open) $('editor').close();
   }
 }
@@ -236,6 +238,7 @@ function render() {
     }
     const button = element('button', 'day');
     button.dataset.date = value;
+    button.setAttribute('aria-haspopup', 'dialog');
     button.setAttribute('aria-pressed', String(value === selected));
     button.setAttribute(
       'aria-label',
@@ -254,7 +257,12 @@ function render() {
       const previous = $('days').querySelector('[aria-pressed=true]');
       previous?.setAttribute('aria-pressed', 'false');
       button.setAttribute('aria-pressed', 'true');
-      renderAgenda();
+      if (!loading && !loadFailed && !entries.some(entry => includesDay(entry, value))) {
+        openEditor();
+      } else {
+        renderAgenda();
+        dayDialog.showModal();
+      }
     };
     cells.push(button);
   }
@@ -315,9 +323,15 @@ function renderEarnings(first, last, extraMinutes) {
   $('earnings-note').textContent = notes.join(' ');
 }
 
+const includesDay = (entry, date) => entry.start <= date && entry.end >= date;
+const dayDialog = $('day-dialog');
+$('close-day').onclick = () => dayDialog.close();
+$('new-day-entry').onclick = () => openEditor();
+
 function renderAgenda() {
   $('day-title').textContent = dayFormat.format(new Date(selected));
-  const matches = entries.filter((entry) => entry.start <= selected && entry.end >= selected);
+  const matches = entries.filter((entry) => includesDay(entry, selected));
+  $('new-day-entry').disabled = loading;
   $('agenda-empty').hidden = Boolean(matches.length);
   $('agenda-empty').textContent = loading
     ? 'A carregar registos…'
@@ -408,7 +422,7 @@ function openEditor(entry) {
   editorFields();
   editor.showModal();
 }
-$('add').onclick = $('add-day').onclick = () => openEditor();
+$('add').onclick = () => openEditor();
 let saving = false;
 $('close-editor').onclick = () => {
   if (!saving) editor.close();
@@ -460,6 +474,26 @@ $('delete-entry').onclick = () => {
 };
 editor.oncancel = (event) => {
   if (saving) event.preventDefault();
+};
+
+// A preferência visual não depende da ligação à base de dados.
+const themeKey = user => 'ritmo:theme:' + user.id;
+const darkMode = $('dark-mode');
+function readTheme(user) {
+  try { return Boolean(user) && localStorage.getItem(themeKey(user)) === 'dark'; }
+  catch { return false; }
+}
+function applyTheme(enabled) {
+  document.documentElement.dataset.theme = enabled ? 'dark' : 'light';
+  darkMode.checked = enabled;
+}
+darkMode.onchange = () => {
+  applyTheme(darkMode.checked);
+  try {
+    localStorage.setItem(themeKey(account), darkMode.checked ? 'dark' : 'light');
+  } catch {
+    // O tema continua ativo nesta sessão mesmo se o navegador bloquear o armazenamento.
+  }
 };
 
 const profileDialog = $('profile-dialog');
