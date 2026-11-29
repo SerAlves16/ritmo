@@ -66,9 +66,11 @@ function setAccount(user) {
     month = selected.slice(0, 7);
     entries = [];
     refresh();
+    if (deletionRequested) openDeleteAccount();
   } else {
     showMonthPicker(false);
     if (profileDialog.open) profileDialog.close();
+    if (deleteDialog.open) deleteDialog.close();
     if (dayDialog.open) dayDialog.close();
     if ($('editor').open) $('editor').close();
   }
@@ -556,6 +558,55 @@ profileForm.onsubmit = async (event) => {
     $('profile-error').textContent = error.message;
   } finally {
     profileSave.disabled = false;
+  }
+};
+
+const deleteDialog = $('delete-account-dialog');
+const deleteForm = $('delete-account-form');
+const deleteButton = $('confirm-delete-account');
+const params = new URLSearchParams(location.search);
+const deletionKey = 'ritmora:delete-account';
+let deletionRequested = params.get('eliminar-conta') === '1';
+try {
+  if (deletionRequested) sessionStorage.setItem(deletionKey, '1');
+  deletionRequested ||= sessionStorage.getItem(deletionKey) === '1';
+} catch {}
+if (deletionRequested) mode(false);
+
+function openDeleteAccount() {
+  deletionRequested = false;
+  try { sessionStorage.removeItem(deletionKey); } catch {}
+  if (params.has('eliminar-conta')) history.replaceState(null, '', location.pathname);
+  $('delete-account-email').textContent = account.email;
+  $('delete-account-error').textContent = '';
+  deleteForm.reset();
+  deleteDialog.showModal();
+}
+
+$('open-delete-account').onclick = openDeleteAccount;
+$('cancel-delete-account').onclick = () => {
+  if (!deleteButton.disabled) deleteDialog.close();
+};
+deleteDialog.oncancel = event => { if (deleteButton.disabled) event.preventDefault(); };
+deleteForm.onsubmit = async event => {
+  event.preventDefault();
+  if (deleteButton.disabled) return;
+  deleteButton.disabled = true;
+  $('delete-account-error').textContent = '';
+  const deletingAccount = account;
+  try {
+    await api('profile', 'DELETE', {
+      confirmation: deleteForm.elements.confirmation.value,
+      accountId: deletingAccount.id,
+    });
+    try { localStorage.removeItem(themeKey(deletingAccount)); } catch {}
+    setAccount(null);
+    mode(false);
+    $('notice').textContent = 'A tua conta e os dados associados foram eliminados.';
+  } catch (error) {
+    (deleteDialog.open ? $('delete-account-error') : $('notice')).textContent = error.message;
+  } finally {
+    deleteButton.disabled = false;
   }
 };
 

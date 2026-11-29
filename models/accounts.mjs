@@ -78,3 +78,13 @@ export async function getGoogleAccount(subject, email, name) {
   );
   return rows[0] ?? await lookup();
 }
+
+// A conta, os registos e todas as sessões são eliminados na mesma transação.
+export async function deleteAccount(userId) {
+  await transaction(async (client) => {
+    await client.query('SELECT id FROM ritmo.users WHERE id = $1 FOR UPDATE', [userId]);
+    await client.query('DELETE FROM ritmo.entries WHERE user_id = $1', [userId]);
+    await client.query('DELETE FROM ritmo.sessions WHERE user_id = $1', [userId]);
+    await client.query('DELETE FROM ritmo.users WHERE id = $1', [userId]);
+  });
+}

@@ -843,3 +843,6 @@ select {
 .privacy-policy p, .privacy-policy li { margin-top: .6rem; }
 .legal-footer { padding: 1rem; text-align: center; }
 .legal-footer a { color: var(--accent-text); }
+
+.legal-footer { display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem 1rem; }
+.account-action { display: inline-block; padding: .6rem .85rem; border-radius: .5rem; text-decoration: none; }

@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 const files = new Map([
   ['/', ['index.html', 'text/html']],
   ['/privacidade', ['privacy.html', 'text/html']],
+  ['/eliminar-conta', ['delete-account.html', 'text/html']],
   ['/app.js', ['app.js', 'text/javascript']],
   ['/style.css', ['style.css', 'text/css']],
   ['/ritmora-light.png', ['ritmora-light.png', 'image/png']],

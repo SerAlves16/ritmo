@@ -5,6 +5,7 @@ import {
   authenticate,
   createAccount,
   createSession,
+  deleteAccount,
   findSession,
   removeSession,
   updateRates,
@@ -52,6 +53,15 @@ export async function authController({ req, res, route, method, json }) {
     return null;
   }
   if (!user) throw error(401, 'Entra na tua conta para continuar.');
+  if (method === 'DELETE' && route === '/api/profile') {
+    const { confirmation, accountId } = await readJSON(req);
+    if (confirmation !== 'ELIMINAR') throw error(400, 'Escreve ELIMINAR para confirmar.');
+    if (accountId !== user.id) throw error(409, 'A conta em sessão mudou. Volta a abrir a confirmação.');
+    await deleteAccount(user.id);
+    res.setHeader('Set-Cookie', authCookie(sessionCookieName, '', 0));
+    json(200, {});
+    return null;
+  }
   if (method === 'PUT' && route === '/api/profile') {
     const data = await readJSON(req);
     const overtime_rate_cents = optionalCents(data.overtime_rate_cents);

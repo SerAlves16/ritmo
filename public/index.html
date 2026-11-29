@@ -147,7 +147,10 @@
         </div>
       </section>
     </main>
-    <footer class="legal-footer"><a href="/privacidade">Política de privacidade</a></footer>
+    <footer class="legal-footer">
+      <a href="/privacidade">Política de privacidade</a>
+      <a href="/eliminar-conta">Eliminar conta</a>
+    </footer>
     <dialog id="day-dialog" class="agenda" aria-labelledby="day-title">
       <div class="toolbar">
         <h2 id="day-title"></h2>
@@ -187,6 +190,16 @@
         </label>
         <p id="profile-error" class="error" role="alert"></p>
         <button class="primary" id="save-profile">Guardar tarifas</button>
+        <button class="danger" id="open-delete-account" type="button">Eliminar conta</button>
+      </form>
+    </dialog>
+    <dialog id="delete-account-dialog" aria-labelledby="delete-account-title">
+      <form id="delete-account-form">
+        <div class="toolbar"><h2 id="delete-account-title">Eliminar conta</h2><button id="cancel-delete-account" type="button" aria-label="Fechar">×</button></div>
+        <p>Vais eliminar permanentemente a conta <strong id="delete-account-email"></strong>, os seus registos e as suas sessões.</p>
+        <label>Escreve ELIMINAR para confirmar<input name="confirmation" required autocomplete="off" maxlength="8" /></label>
+        <p id="delete-account-error" class="error" role="alert"></p>
+        <button id="confirm-delete-account" class="danger">Eliminar definitivamente</button>
       </form>
     </dialog>
     <dialog id="editor" aria-labelledby="editor-title">
