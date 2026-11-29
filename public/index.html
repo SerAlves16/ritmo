@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="pt-PT">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Ritmo — Calendário de trabalho</title>
+    <link rel="stylesheet" href="/style.css" />
+    <script type="module" src="/app.js"></script>
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="/"><span aria-hidden="true">▦</span> Ritmo</a>
+      <div id="account" hidden>
+        <span id="username"></span><button id="profile-button">Perfil</button
+        ><button id="logout">Sair</button>
+      </div>
+    </header>
+    <main>
+      <p id="notice" role="status"></p>
+      <section id="auth" hidden>
+        <div class="intro">
+          <h1>O teu tempo, dia a dia.</h1>
+          <p>Regista horas extra, férias e dias de trabalho freelance num só calendário.</p>
+          <div class="intro-grid" aria-hidden="true">
+            <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+          </div>
+        </div>
+        <div class="panel auth-panel">
+          <div class="tabs">
+            <button type="button" id="sign-in" aria-pressed="false">Entrar</button
+            ><button type="button" id="sign-up" aria-pressed="true">Criar conta</button>
+          </div>
+          <h2 id="auth-title">Cria a tua conta</h2>
+          <form id="auth-form">
+            <label id="name-field"
+              >Nome<input name="name" maxlength="80" autocomplete="name" required
+            /></label>
+            <label
+              >Email<input name="email" type="email" autocomplete="email" maxlength="254" required
+            /></label>
+            <label
+              >Palavra-passe<input
+                name="password"
+                type="password"
+                autocomplete="new-password"
+                minlength="8"
+                maxlength="128"
+                required
+            /></label>
+            <p class="error" id="auth-error" role="alert"></p>
+            <button class="primary" id="auth-submit">Criar conta</button>
+          </form>
+        </div>
+      </section>
+      <section id="dashboard" hidden>
+        <div class="page-title">
+          <div>
+            <h1>Calendário de trabalho</h1>
+            <p class="subtitle">Acompanha os teus registos mês a mês.</p>
+          </div>
+          <button class="primary" id="add">+ Novo registo</button>
+        </div>
+        <div class="stats" aria-label="Totais do mês">
+          <div class="panel metric">
+            <span><b class="metric-icon extra" aria-hidden="true">◷</b>Horas extra</span
+            ><strong id="extra-total">0 h</strong>
+          </div>
+          <div class="panel metric">
+            <span><b class="metric-icon vacation" aria-hidden="true">☀</b>Férias</span
+            ><strong id="vacation-total">0 dias</strong>
+          </div>
+          <div class="panel metric">
+            <span><b class="metric-icon freelance" aria-hidden="true">▦</b>Freelance</span
+            ><strong id="freelance-total">0 dias</strong>
+          </div>
+        </div>
+        <section class="panel earnings" aria-labelledby="earnings-title">
+          <div>
+            <h2 id="earnings-title">A receber</h2>
+            <p id="earnings-month"></p>
+          </div>
+          <dl>
+            <div>
+              <dt>Horas extra</dt>
+              <dd id="overtime-pay">—</dd>
+            </div>
+            <div>
+              <dt>Freelance</dt>
+              <dd id="freelance-pay">—</dd>
+            </div>
+            <div>
+              <dt>Total estimado</dt>
+              <dd id="total-pay">—</dd>
+            </div>
+          </dl>
+          <p id="earnings-note" hidden></p>
+        </section>
+        <div class="workspace">
+          <section class="panel calendar" aria-labelledby="month">
+            <div class="toolbar">
+              <h2 id="month"></h2>
+              <div class="navigation">
+                <button id="prev" aria-label="Mês anterior">‹</button><button id="today">Hoje</button
+                ><button id="jump" aria-expanded="false" aria-controls="month-picker">Escolher mês</button
+                ><button id="next" aria-label="Mês seguinte">›</button>
+              </div>
+            </div>
+            <!-- O formulário permite saltar diretamente para um mês do histórico. -->
+            <form id="month-picker" class="month-picker" hidden>
+              <label>Mês<select id="jump-month"></select></label>
+              <label>Ano<input id="jump-year" type="number" min="1900" max="9999" step="1" required /></label>
+              <button class="primary">Ir para mês</button>
+            </form>
+            <div class="week" aria-hidden="true">
+              <span>Seg</span><span>Ter</span><span>Qua</span><span>Qui</span><span>Sex</span><span>Sáb</span
+              ><span>Dom</span>
+            </div>
+            <div id="days" aria-label="Dias do mês"></div>
+            <div class="legend">
+              <span><b class="dot extra"></b>Horas extra</span><span><b class="dot vacation"></b>Férias</span
+              ><span><b class="dot freelance"></b>Freelance</span>
+            </div>
+          </section>
+          <aside class="panel agenda">
+            <p class="agenda-label">Agenda do dia</p>
+            <h2 id="day-title"></h2>
+            <div id="agenda-content" aria-live="polite">
+              <p class="muted" id="agenda-empty">Sem registos para este dia.</p>
+              <ul id="agenda-list"></ul>
+            </div>
+            <button id="add-day">+ Registar neste dia</button>
+            <div id="project-section" hidden>
+              <h3>Freelance por projeto</h3>
+              <ul id="projects"></ul>
+            </div>
+          </aside>
+        </div>
+      </section>
+    </main>
+    <dialog id="profile-dialog" aria-labelledby="profile-title">
+      <form id="profile-form">
+        <div class="toolbar">
+          <h2 id="profile-title">Tarifas do perfil</h2>
+          <button id="close-profile" aria-label="Fechar" type="button">×</button>
+        </div>
+        <label
+          >Valor da hora extra (€/hora)<input
+            name="overtime"
+            inputmode="decimal"
+            autocomplete="off"
+            maxlength="12"
+        /></label>
+        <p class="field-hint">A tarifa atual é usada para calcular as horas extra do mês consultado.</p>
+        <label
+          >Valor da mão de obra (€/dia)<input
+            name="labor"
+            inputmode="decimal"
+            autocomplete="off"
+            maxlength="12"
+        /></label>
+        <p class="field-hint">É a tarifa padrão para novos trabalhos freelance sem valor total definido.</p>
+        <p id="profile-error" class="error" role="alert"></p>
+        <button class="primary" id="save-profile">Guardar tarifas</button>
+      </form>
+    </dialog>
+    <dialog id="editor">
+      <form id="entry-form">
+        <div class="toolbar">
+          <h2 id="editor-title">Novo registo</h2>
+          <button aria-label="Fechar" id="close-editor" type="button">×</button>
+        </div>
+        <label
+          >Tipo<select name="kind">
+            <option value="extra">Horas extra</option>
+            <option value="vacation">Férias</option>
+            <option value="freelance">Freelance</option>
+          </select></label
+        >
+        <div class="fields">
+          <label id="start-field"
+            ><span id="start-label">Data</span
+            ><input name="start" type="date" min="1900-01-01" max="9999-12-31" required /></label
+          ><label id="end-field">Até<input name="end" type="date" min="1900-01-01" max="9999-12-31" /></label>
+        </div>
+        <div class="fields" id="duration">
+          <label>Horas<input name="hours" type="number" min="0" max="24" step="1" /></label
+          ><label>Minutos<input name="minutes" type="number" min="0" max="59" step="1" /></label>
+        </div>
+        <label id="project-field">Projeto (opcional)<input name="project" maxlength="100" /></label>
+        <label id="amount-field"
+          >Valor total do trabalho (€)<input
+            name="amount"
+            inputmode="decimal"
+            autocomplete="off"
+            maxlength="12"
+            aria-describedby="amount-hint"
+        /></label>
+        <p class="field-hint" id="amount-hint"></p>
+        <label>Notas (opcional)<textarea name="note" maxlength="500" rows="3"></textarea></label>
+        <p id="entry-error" class="error" role="alert"></p>
+        <div class="editor-actions">
+          <button id="delete-entry" class="danger" type="button" hidden>Eliminar</button
+          ><button class="primary" id="save-entry">Guardar</button>
+        </div>
+      </form>
+    </dialog>
+  </body>
+</html>

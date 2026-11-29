@@ -1,0 +1,507 @@
+const $ = (id) => document.getElementById(id);
+const labels = { extra: 'Horas extra', vacation: 'Férias', freelance: 'Freelance' };
+const monthFormat = new Intl.DateTimeFormat('pt-PT', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+const dayFormat = new Intl.DateTimeFormat('pt-PT', { dateStyle: 'full', timeZone: 'UTC' });
+const iso = (date) => date.toISOString().slice(0, 10);
+const localToday = () => {
+  const now = new Date();
+  return iso(new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())));
+};
+const euro = new Intl.NumberFormat('pt-PT', { style: 'currency', currency: 'EUR' });
+const formatMoney = (cents) => euro.format(cents / 100);
+const moneyInput = (cents) => (cents == null ? '' : (cents / 100).toFixed(2).replace('.', ','));
+
+function parseMoney(raw) {
+  const value = raw.trim();
+  if (!value) return null;
+  if (!/^\d+(?:[.,]\d{1,2})?$/.test(value))
+    throw new Error('Introduz um valor em euros com até duas casas decimais.');
+  const [whole, fraction = ''] = value.split(/[.,]/);
+  const cents = Number(whole) * 100 + Number(fraction.padEnd(2, '0'));
+  if (cents > 100_000_000) throw new Error('O valor máximo é 1 000 000 €.');
+  return cents;
+}
+
+const count = (value) => `${value} ${value === 1 ? 'dia' : 'dias'}`;
+const duration = (minutes) =>
+  minutes < 60 && minutes > 0
+    ? `${minutes} min`
+    : `${Math.floor(minutes / 60)} h${minutes % 60 ? ` ${minutes % 60} min` : ''}`;
+let selected = localToday();
+let month = selected.slice(0, 7);
+let entries = [];
+let account;
+let accountVersion = 0;
+let request = 0;
+let loading = false;
+let loadFailed = false;
+let register = true;
+let editing = null;
+
+async function api(path, method = 'GET', body) {
+  const res = await fetch('/api/' + path, {
+    method,
+    ...(body === undefined
+      ? {}
+      : { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }),
+  });
+  const data = await res.json();
+  if (!res.ok) {
+    if (res.status === 401 && account) setAccount(null);
+    throw new Error(data.error);
+  }
+  return data;
+}
+
+function setAccount(user) {
+  account = user;
+  accountVersion++;
+  $('auth').hidden = Boolean(user);
+  $('dashboard').hidden = $('account').hidden = !user;
+  if (user) {
+    $('username').textContent = user.name;
+    $('auth-form').reset();
+    selected = localToday();
+    month = selected.slice(0, 7);
+    entries = [];
+    refresh();
+  } else {
+    showMonthPicker(false);
+    if (profileDialog.open) profileDialog.close();
+    if ($('editor').open) $('editor').close();
+  }
+}
+
+function mode(value) {
+  register = value;
+  $('sign-in').setAttribute('aria-pressed', String(!value));
+  $('sign-up').setAttribute('aria-pressed', String(value));
+  $('name-field').hidden = !value;
+  $('auth-form').elements.name.required = value;
+  $('auth-form').elements.password.autocomplete = value ? 'new-password' : 'current-password';
+  $('auth-title').textContent = value ? 'Cria a tua conta' : 'Entra na tua conta';
+  $('auth-submit').textContent = value ? 'Criar conta' : 'Entrar';
+  $('auth-error').textContent = '';
+}
+
+$('sign-in').onclick = () => mode(false);
+$('sign-up').onclick = () => mode(true);
+$('auth-form').onsubmit = async (event) => {
+  event.preventDefault();
+  $('auth-submit').disabled = true;
+  $('auth-error').textContent = '';
+  try {
+    const user = await api(
+      register ? 'register' : 'login',
+      'POST',
+      Object.fromEntries(new FormData(event.currentTarget)),
+    );
+    setAccount(user);
+  } catch (err) {
+    $('auth-error').textContent = err.message;
+  } finally {
+    $('auth-submit').disabled = false;
+  }
+};
+
+$('logout').onclick = async () => {
+  try {
+    await api('logout', 'POST');
+    setAccount(null);
+    mode(false);
+    $('notice').textContent = '';
+  } catch (err) {
+    $('notice').textContent = err.message;
+  }
+};
+
+function bounds() {
+  const first = new Date(month + '-01T00:00:00Z');
+  const last = new Date(first);
+  last.setUTCMonth(last.getUTCMonth() + 1, 0);
+  return { first, last };
+}
+
+async function refresh() {
+  const id = ++request;
+  const version = accountVersion;
+  const { first, last } = bounds();
+  // Uma resposta antiga não pode substituir o mês aberto mais recentemente.
+  loading = true;
+  loadFailed = false;
+  $('notice').textContent = '';
+  render();
+  try {
+    const result = await api(`entries?from=${iso(first)}&to=${iso(last)}`);
+    if (id !== request || version !== accountVersion) return;
+    entries = result;
+    loading = false;
+    render();
+  } catch (err) {
+    if (id !== request || version !== accountVersion) return;
+    loading = false;
+    loadFailed = true;
+    $('notice').textContent = err.message;
+    render();
+  }
+}
+
+function changeMonth(offset) {
+  const { first } = bounds();
+  first.setUTCMonth(first.getUTCMonth() + offset);
+  const date = iso(first);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date < '1900-01-01') return;
+  viewDate(date);
+}
+$('prev').onclick = () => changeMonth(-1);
+$('next').onclick = () => changeMonth(1);
+$('today').onclick = () => viewDate(localToday());
+
+function viewDate(date) {
+  const nextMonth = date.slice(0, 7);
+  if (nextMonth !== month) entries = [];
+  selected = date;
+  month = nextMonth;
+  refresh();
+}
+
+const picker = $('month-picker');
+const pickerMonth = $('jump-month');
+const pickerYear = $('jump-year');
+const monthName = new Intl.DateTimeFormat('pt-PT', { month: 'long', timeZone: 'UTC' });
+for (let index = 0; index < 12; index++) {
+  const name = monthName.format(new Date(Date.UTC(2024, index, 1)));
+  pickerMonth.add(new Option(name, String(index + 1).padStart(2, '0')));
+}
+
+function showMonthPicker(show) {
+  picker.hidden = !show;
+  $('jump').setAttribute('aria-expanded', String(show));
+  if (show) {
+    [pickerYear.value, pickerMonth.value] = month.split('-');
+    pickerMonth.focus();
+  }
+}
+
+$('jump').onclick = () => showMonthPicker(picker.hidden);
+picker.onsubmit = (event) => {
+  event.preventDefault();
+  const year = Number(pickerYear.value);
+  if (!Number.isInteger(year) || year < 1900 || year > 9999) return;
+  showMonthPicker(false);
+  $('jump').focus();
+  viewDate(year + '-' + pickerMonth.value + '-01');
+};
+picker.onkeydown = (event) => {
+  if (event.key !== 'Escape') return;
+  showMonthPicker(false);
+  $('jump').focus();
+};
+
+function element(tag, className, content) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (content !== undefined) node.textContent = content;
+  return node;
+}
+
+function render() {
+  const { first, last } = bounds();
+  const today = localToday();
+  const offset = (first.getUTCDay() + 6) % 7;
+  $('month').textContent = monthFormat.format(first);
+  $('prev').disabled = month === '1900-01';
+  $('next').disabled = month === '9999-12';
+  $('days').setAttribute('aria-busy', String(loading));
+  if (!picker.hidden) [pickerYear.value, pickerMonth.value] = month.split('-');
+  const cells = Array.from({ length: offset }, () => element('div', 'blank'));
+  // Datas únicas evitam contar duas vezes registos sobrepostos.
+  const vacation = new Set();
+  const freelance = new Set();
+  const projects = new Map();
+  for (let day = 1; day <= last.getUTCDate(); day++) {
+    const date = new Date(first);
+    date.setUTCDate(day);
+    const value = iso(date);
+    const types = new Map();
+    for (const entry of entries) {
+      if (entry.start > value || entry.end < value) continue;
+      types.set(entry.kind, (types.get(entry.kind) || 0) + (entry.kind === 'extra' ? entry.minutes : 1));
+      if (entry.kind === 'vacation') vacation.add(value);
+      if (entry.kind === 'freelance') {
+        freelance.add(value);
+        if (!projects.has(entry.project)) projects.set(entry.project, new Set());
+        projects.get(entry.project).add(value);
+      }
+    }
+    const button = element('button', 'day');
+    button.dataset.date = value;
+    button.setAttribute('aria-pressed', String(value === selected));
+    button.setAttribute(
+      'aria-label',
+      [dayFormat.format(date), ...Array.from(types.keys(), (type) => labels[type])].join(', '),
+    );
+    if (value === today) button.setAttribute('aria-current', 'date');
+    const markers = element('span', 'markers');
+    for (const [type, total] of types) {
+      const label = type === 'extra' ? duration(total) + ' extra' : labels[type];
+      markers.append(element('span', 'day-tag ' + type, label));
+    }
+    markers.setAttribute('aria-hidden', 'true');
+    button.append(element('span', 'number', day), markers);
+    button.onclick = () => {
+      selected = value;
+      const previous = $('days').querySelector('[aria-pressed=true]');
+      previous?.setAttribute('aria-pressed', 'false');
+      button.setAttribute('aria-pressed', 'true');
+      renderAgenda();
+    };
+    cells.push(button);
+  }
+  while (cells.length % 7) cells.push(element('div', 'blank'));
+  const focusedDate = $('days').contains(document.activeElement) && document.activeElement.dataset.date;
+  $('days').replaceChildren(...cells);
+  if (focusedDate)
+    $('days')
+      .querySelector('[data-date="' + focusedDate + '"]')
+      ?.focus({ preventScroll: true });
+  const extraMinutes = entries.reduce(
+    (total, entry) => total + (entry.kind === 'extra' ? entry.minutes : 0),
+    0,
+  );
+  $('extra-total').textContent = duration(extraMinutes);
+  renderEarnings(first, last, extraMinutes);
+  $('vacation-total').textContent = count(vacation.size);
+  $('freelance-total').textContent = count(freelance.size);
+  $('project-section').hidden = !projects.size;
+  $('projects').replaceChildren(
+    ...Array.from(projects, ([project, dates]) => {
+      const row = element('li');
+      row.append(element('span', '', project || 'Sem projeto'), element('strong', '', count(dates.size)));
+      return row;
+    }),
+  );
+  renderAgenda();
+}
+
+function renderEarnings(first, last, extraMinutes) {
+  const overtimeRate = account?.overtime_rate_cents;
+  const overtime = overtimeRate == null ? 0 : Math.round((extraMinutes * overtimeRate) / 60);
+  let freelance = 0;
+  let missingFreelance = false;
+  for (const entry of entries) {
+    if (entry.kind !== 'freelance') continue;
+    // Um valor fixo entra uma vez, no mês de início. Uma diária acompanha os dias de cada mês.
+    if (entry.amount_cents != null) {
+      if (entry.start >= iso(first)) freelance += entry.amount_cents;
+    } else if (entry.daily_rate_cents != null) {
+      const from = Math.max(Date.parse(entry.start), first.getTime());
+      const to = Math.min(Date.parse(entry.end), last.getTime());
+      freelance += ((to - from) / 86400000 + 1) * entry.daily_rate_cents;
+    } else {
+      missingFreelance = true;
+    }
+  }
+  const missingOvertime = extraMinutes > 0 && overtimeRate == null;
+  const unavailable = loading || loadFailed;
+  $('earnings-month').textContent = monthFormat.format(first);
+  $('overtime-pay').textContent = unavailable || missingOvertime ? '—' : formatMoney(overtime);
+  $('freelance-pay').textContent = unavailable ? '—' : formatMoney(freelance);
+  $('total-pay').textContent = unavailable ? '—' : formatMoney(overtime + freelance);
+  const notes = [];
+  if (missingOvertime) notes.push('Define o valor da hora extra no perfil para completar o total.');
+  if (missingFreelance) notes.push('Há trabalhos freelance sem valor definido.');
+  $('earnings-note').hidden = unavailable || !notes.length;
+  $('earnings-note').textContent = notes.join(' ');
+}
+
+function renderAgenda() {
+  $('day-title').textContent = dayFormat.format(new Date(selected));
+  const matches = entries.filter((entry) => entry.start <= selected && entry.end >= selected);
+  $('agenda-empty').hidden = Boolean(matches.length);
+  $('agenda-empty').textContent = loading
+    ? 'A carregar registos…'
+    : loadFailed
+      ? 'Não foi possível carregar os registos.'
+      : 'Sem registos para este dia.';
+  $('agenda-list').replaceChildren(
+    ...matches.map((entry) => {
+      const row = element('li');
+      const button = element('button');
+      button.append(element('strong', entry.kind, labels[entry.kind]));
+      const span =
+        entry.start !== entry.end
+          ? entry.start.split('-').reverse().join('/') + ' – ' + entry.end.split('-').reverse().join('/')
+          : '';
+      const price =
+        entry.kind !== 'freelance'
+          ? ''
+          : entry.amount_cents != null
+            ? formatMoney(entry.amount_cents) + ' pelo trabalho'
+            : entry.daily_rate_cents != null
+              ? formatMoney(entry.daily_rate_cents) + '/dia'
+              : 'Sem valor definido';
+      const detail = [
+        entry.kind === 'extra' ? duration(entry.minutes) : '',
+        entry.project,
+        span,
+        price,
+        entry.note,
+      ]
+        .filter(Boolean)
+        .join(' · ');
+      if (detail) button.append(element('small', '', detail));
+      button.onclick = () => openEditor(entry);
+      row.append(button);
+      return row;
+    }),
+  );
+}
+
+// As setas percorrem a grelha. Enter e Espaço selecionam o dia em foco.
+$('days').onkeydown = (event) => {
+  const offsets = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 };
+  const offset = offsets[event.key];
+  if (!offset || !event.target.dataset.date) return;
+  event.preventDefault();
+  const date = new Date(event.target.dataset.date);
+  date.setUTCDate(date.getUTCDate() + offset);
+  $('days')
+    .querySelector('[data-date="' + iso(date) + '"]')
+    ?.focus();
+};
+
+const editor = $('editor');
+const form = $('entry-form');
+const fields = form.elements;
+function editorFields() {
+  const extra = fields.kind.value === 'extra';
+  $('duration').hidden = !extra;
+  $('end-field').hidden = extra;
+  $('start-label').textContent = extra ? 'Data' : 'De';
+  fields.end.required = !extra;
+  const freelance = fields.kind.value === 'freelance';
+  $('project-field').hidden = $('amount-field').hidden = $('amount-hint').hidden = !freelance;
+}
+fields.kind.onchange = editorFields;
+fields.start.onchange = () => {
+  if (fields.end.value < fields.start.value) fields.end.value = fields.start.value;
+};
+function openEditor(entry) {
+  editing = entry?.id || null;
+  fields.kind.value = entry?.kind || 'extra';
+  fields.start.value = entry?.start || selected;
+  fields.end.value = entry?.end || selected;
+  fields.hours.value = Math.floor((entry?.minutes || 0) / 60);
+  fields.minutes.value = (entry?.minutes || 0) % 60;
+  fields.project.value = entry?.project || '';
+  fields.amount.value = moneyInput(entry?.amount_cents);
+  const rate = entry?.daily_rate_cents ?? account?.labor_rate_cents;
+  $('amount-hint').textContent =
+    rate == null
+      ? 'O valor fixo é contabilizado no mês em que o trabalho começa.'
+      : 'Em branco, aplica ' + formatMoney(rate) + ' por dia. Um valor fixo entra no mês de início.';
+  fields.note.value = entry?.note || '';
+  $('entry-error').textContent = '';
+  $('editor-title').textContent = editing ? 'Editar registo' : 'Novo registo';
+  $('delete-entry').hidden = !editing;
+  editorFields();
+  editor.showModal();
+}
+$('add').onclick = $('add-day').onclick = () => openEditor();
+let saving = false;
+$('close-editor').onclick = () => {
+  if (!saving) editor.close();
+};
+async function save(method, data) {
+  if (saving) return;
+  saving = $('save-entry').disabled = $('delete-entry').disabled = true;
+  $('entry-error').textContent = '';
+  try {
+    await api(editing ? 'entries/' + editing : 'entries', method, data);
+    const date = data?.start;
+    if (date && (selected < date || selected > data.end)) {
+      selected = date;
+      if (!date.startsWith(month)) entries = [];
+      month = date.slice(0, 7);
+    }
+    editor.close();
+    await refresh();
+  } catch (err) {
+    $('entry-error').textContent = err.message;
+  } finally {
+    saving = $('save-entry').disabled = $('delete-entry').disabled = false;
+  }
+}
+form.onsubmit = (event) => {
+  event.preventDefault();
+  const kind = fields.kind.value;
+  const start = fields.start.value;
+  let amount = null;
+  try {
+    if (kind === 'freelance') amount = parseMoney(fields.amount.value);
+  } catch (error) {
+    $('entry-error').textContent = error.message;
+    fields.amount.focus();
+    return;
+  }
+  save(editing ? 'PUT' : 'POST', {
+    kind,
+    start,
+    end: kind === 'extra' ? start : fields.end.value,
+    minutes: Number(fields.hours.value) * 60 + Number(fields.minutes.value),
+    project: fields.project.value,
+    amount_cents: amount,
+    note: fields.note.value,
+  });
+};
+$('delete-entry').onclick = () => {
+  if (!saving && window.confirm('Eliminar este registo?')) save('DELETE');
+};
+editor.oncancel = (event) => {
+  if (saving) event.preventDefault();
+};
+
+const profileDialog = $('profile-dialog');
+const profileForm = $('profile-form');
+const profileFields = profileForm.elements;
+const profileSave = $('save-profile');
+$('profile-button').onclick = () => {
+  profileFields.overtime.value = moneyInput(account.overtime_rate_cents);
+  profileFields.labor.value = moneyInput(account.labor_rate_cents);
+  $('profile-error').textContent = '';
+  profileDialog.showModal();
+};
+$('close-profile').onclick = () => {
+  if (!profileSave.disabled) profileDialog.close();
+};
+profileDialog.oncancel = (event) => {
+  if (profileSave.disabled) event.preventDefault();
+};
+profileForm.onsubmit = async (event) => {
+  event.preventDefault();
+  profileSave.disabled = true;
+  $('profile-error').textContent = '';
+  const version = accountVersion;
+  try {
+    const updated = await api('profile', 'PUT', {
+      overtime_rate_cents: parseMoney(profileFields.overtime.value),
+      labor_rate_cents: parseMoney(profileFields.labor.value),
+    });
+    if (version !== accountVersion) return;
+    account = updated;
+    profileDialog.close();
+    render();
+  } catch (error) {
+    $('profile-error').textContent = error.message;
+  } finally {
+    profileSave.disabled = false;
+  }
+};
+
+api('session')
+  .then(setAccount)
+  .catch((err) => {
+    $('notice').textContent = err.message;
+    setAccount(null);
+  });
