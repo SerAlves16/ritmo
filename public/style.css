@@ -1,15 +1,50 @@
+/* A paleta da marca é a base dos dois temas e dos estados do calendário. */
 :root {
   font-family: Inter, system-ui, sans-serif;
-  color: #192721;
-  background: #f2f5f2;
   line-height: 1.5;
-  --line: #dbe4df;
-  --green: #145738;
-  --muted: #50645a;
-  --extra: #2553ad;
-  --vacation: #7443a4;
-  --freelance: #146449;
+  color: var(--text);
+  background: var(--page);
+  --primary: #2563eb;
+  --brand-secondary: #14b8a6;
+  --page: #e0f2fe;
+  --surface: #f8fafc;
+  --text: #0f172a;
+  --muted: #64748b;
+  --primary-text: #f8fafc;
+  --accent-text: color-mix(in srgb, var(--primary) 77%, var(--text));
+  --line: color-mix(in srgb, var(--muted) 42%, var(--surface));
+  --calendar-grid: color-mix(in srgb, var(--muted) 68%, var(--surface));
+  --soft: color-mix(in srgb, var(--primary) 7%, var(--surface));
+  --hover: color-mix(in srgb, var(--brand-secondary) 13%, var(--surface));
+  --selected: color-mix(in srgb, var(--primary) 13%, var(--surface));
+  --button-hover: color-mix(in srgb, var(--text) 18%, var(--primary));
+  --extra: var(--accent-text);
+  --vacation: var(--text);
+  --freelance: color-mix(in srgb, var(--brand-secondary) 47%, var(--text));
+  --tag-text: var(--surface);
+  --extra-tag: var(--extra);
+  --vacation-tag: var(--vacation);
+  --freelance-tag: var(--freelance);
 }
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --primary: #3b82f6;
+  --brand-secondary: #10b981;
+  --page: #0b1220;
+  --surface: #111827;
+  --text: #f1f5f9;
+  --muted: #94a3b8;
+  --primary-text: #0b1220;
+  --accent-text: color-mix(in srgb, var(--primary) 67%, var(--text));
+  --hover: color-mix(in srgb, var(--brand-secondary) 15%, var(--surface));
+  --selected: color-mix(in srgb, var(--primary) 24%, var(--surface));
+  --extra: var(--accent-text);
+  --vacation: var(--text);
+  --freelance: var(--brand-secondary);
+  --tag-text: var(--page);
+}
+
 * {
   box-sizing: border-box;
 }
@@ -28,30 +63,30 @@ select {
 button {
   cursor: pointer;
   border: 1px solid var(--line);
-  background: #fff;
+  background: var(--surface);
   color: inherit;
   border-radius: 9px;
   padding: 0.55rem 0.8rem;
 }
 button:hover {
-  background: #edf4ef;
+  background: var(--hover);
 }
 button:disabled {
   opacity: 0.6;
   cursor: wait;
 }
 :focus-visible {
-  outline: 3px solid #3277d3;
+  outline: 3px solid var(--primary);
   outline-offset: 2px;
 }
 .primary {
-  background: var(--green);
-  border-color: var(--green);
-  color: white;
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--primary-text);
   font-weight: 650;
 }
 .primary:hover {
-  background: #0d452a;
+  background: var(--button-hover);
 }
 header {
   height: 68px;
@@ -59,12 +94,12 @@ header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background: white;
+  background: var(--surface);
   border-bottom: 1px solid var(--line);
 }
 .brand {
   text-decoration: none;
-  color: #183728;
+  color: var(--text);
   font-size: 1.5rem;
   font-weight: 800;
   display: flex;
@@ -78,7 +113,7 @@ header {
   width: 36px;
   height: 36px;
   border-radius: 10px;
-  background: var(--green);
+  background: var(--primary);
   color: white;
   font-weight: 500;
 }
@@ -108,7 +143,7 @@ main {
   margin: 0 0 0.8rem;
 }
 .panel {
-  background: white;
+  background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 16px;
 }
@@ -205,13 +240,13 @@ h3 {
   text-align: center;
   color: var(--muted);
   padding: 0.45rem 0;
-  background: #f5f8f5;
+  background: var(--soft);
 }
 .day,
 .blank {
   min-height: clamp(50px, 7vw, 91px);
   border: 0;
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--calendar-grid);
   border-radius: 0;
 }
 .day {
@@ -223,11 +258,11 @@ h3 {
 }
 .day:not(:nth-child(7n)),
 .blank:not(:nth-child(7n)) {
-  border-right: 1px solid var(--line);
+  border-right: 1px solid var(--calendar-grid);
 }
 .day[aria-pressed='true'] {
-  box-shadow: inset 0 0 0 2px var(--green);
-  background: #e4f1e9;
+  box-shadow: inset 0 0 0 2px var(--primary);
+  background: var(--selected);
 }
 .day[aria-current='date'] .number {
   font-weight: 800;
@@ -235,7 +270,7 @@ h3 {
   text-underline-offset: 0.2em;
 }
 .blank {
-  background: #f8faf8;
+  background: var(--soft);
 }
 .markers {
   display: flex;
@@ -335,8 +370,8 @@ h3 {
   margin-bottom: 1.25rem;
 }
 .tabs [aria-pressed='true'] {
-  background: #e2eee6;
-  color: var(--green);
+  background: var(--selected);
+  color: var(--primary);
   font-weight: 650;
 }
 form {
@@ -358,9 +393,9 @@ select {
   color: inherit;
   width: 100%;
   min-width: 0;
-  border: 1px solid #aabcb0;
+  border: 1px solid var(--line);
   border-radius: 8px;
-  background: white;
+  background: var(--surface);
   padding: 0.52rem 0.65rem;
   font-size: 1rem;
 }
@@ -378,7 +413,7 @@ dialog {
   box-shadow: 0 20px 80px #17251e44;
 }
 dialog::backdrop {
-  background: #15251e80;
+  background: color-mix(in srgb, #0f172a 65%, transparent);
 }
 .fields,
 .editor-actions {
@@ -445,35 +480,25 @@ dialog::backdrop {
 }
 
 /* Agenda mensal: uma grelha legível no computador e marcadores compactos no telemóvel. */
-:root {
-  --green: #2563eb;
-  --line: #e1e7f1;
-  --muted: #64748b;
-  --extra: #204fa9;
-  --vacation: #7041a5;
-  --freelance: #166447;
-  color: #0f172a;
-  background: #e0f2fe;
-}
 header {
   padding-inline: max(1rem, calc((100vw - 1280px) / 2));
   border-bottom-color: var(--line);
 }
 .brand {
-  color: #172643;
+  color: var(--text);
 }
 .brand span {
-  background: var(--green);
+  background: var(--primary);
   box-shadow: 0 4px 9px #2563eb30;
 }
 .primary {
   box-shadow: 0 3px 7px #2563eb20;
 }
 .primary:hover {
-  background: #2046ae;
+  background: var(--button-hover);
 }
 button:hover {
-  background: #f0f4fc;
+  background: var(--hover);
 }
 button:disabled {
   cursor: default;
@@ -510,13 +535,13 @@ main {
   font-size: 1.15rem;
 }
 .extra {
-  --tint: #e9f0ff;
+  --tint: color-mix(in srgb, currentColor 15%, var(--surface));
 }
 .vacation {
-  --tint: #f1eafb;
+  --tint: color-mix(in srgb, currentColor 15%, var(--surface));
 }
 .freelance {
-  --tint: #e1f4eb;
+  --tint: color-mix(in srgb, currentColor 15%, var(--surface));
 }
 .metric-icon,
 .day-tag {
@@ -545,7 +570,7 @@ main {
   grid-template-columns: minmax(110px, 1fr) minmax(78px, 0.65fr) auto;
   gap: 0.55rem;
   align-items: end;
-  background: #f4f7fd;
+  background: var(--soft);
   padding: 0.85rem 1.15rem;
   border-top: 1px solid var(--line);
 }
@@ -555,7 +580,7 @@ main {
 .week {
   padding-block: 0.6rem;
   color: var(--muted);
-  background: #f8fafd;
+  background: var(--soft);
   font-weight: 650;
 }
 .day,
@@ -563,7 +588,7 @@ main {
   min-height: 116px;
 }
 .blank {
-  background: #f7f9fd;
+  background: var(--soft);
 }
 .day {
   align-items: stretch;
@@ -582,13 +607,13 @@ main {
   height: 1.75rem;
 }
 .day[aria-pressed='true'] {
-  background: #eef3ff;
-  box-shadow: inset 0 0 0 2px var(--green);
+  background: var(--selected);
+  box-shadow: inset 0 0 0 2px var(--primary);
 }
 .day[aria-current='date'] .number {
-  background: var(--green);
+  background: var(--primary);
   border-radius: 0.5rem;
-  color: #fff;
+  color: var(--primary-text);
   text-decoration: none;
 }
 .markers {
@@ -619,7 +644,7 @@ main {
 #agenda-empty {
   padding: 0.7rem;
   border-radius: 0.65rem;
-  background: #f4f7fc;
+  background: var(--soft);
 }
 .intro {
   background: radial-gradient(ellipse at bottom right, #2563eb, #0f172a 70%);
@@ -634,12 +659,12 @@ main {
   background: #80a5f4;
 }
 .tabs [aria-pressed='true'] {
-  background: #e9f0ff;
+  background: var(--selected);
 }
 input,
 textarea,
 select {
-  border-color: #b3c0d7;
+  border-color: var(--line);
 }
 @media (max-width: 920px) {
   .workspace {
@@ -729,7 +754,7 @@ select {
   overflow-wrap: anywhere;
 }
 #total-pay {
-  color: var(--green);
+  color: var(--accent-text);
 }
 #earnings-note {
   grid-column: 1 / -1;
@@ -766,38 +791,9 @@ select {
   border-top: 1px solid var(--line);
 }
 .theme-option small { display: block; color: var(--muted); font-weight: 400; }
-.theme-option input { width: 1.2rem; height: 1.2rem; accent-color: var(--green); }
+.theme-option input { width: 1.2rem; height: 1.2rem; accent-color: var(--primary); }
 
-:root[data-theme='dark'] {
-  color-scheme: dark;
-  color: #f1f5f9;
-  background: #0b1220;
-  --line: #32415b;
-  --muted: #94a3b8;
-  --green: #9abbff;
-  --extra: #a6c5ff;
-  --vacation: #e4bfff;
-  --freelance: #a0e7cc;
-  --dark-surface: #111827;
-  --dark-raised: #202e46;
-}
-[data-theme='dark'] :is(header, .panel, dialog, button, input, select, textarea) { background: var(--dark-surface); }
-[data-theme='dark'] .brand { color: inherit; }
-[data-theme='dark'] :is(input, select, textarea) { border-color: var(--line); }
-[data-theme='dark'] :is(.week, .month-picker, #agenda-empty, button:hover) { background: var(--dark-raised); }
-[data-theme='dark'] .blank { background: #141e30; }
-[data-theme='dark'] .day[aria-pressed='true'] { background: #263f65; }
-[data-theme='dark'] :is(.primary, .brand span, .day[aria-current='date'] .number) {
-  color: #ffffff;
-  background: #2563eb;
-  border-color: #2563eb;
-}
-[data-theme='dark'] .primary:hover { background: #2046ae; }
-[data-theme='dark'] .extra { --tint: #254069; }
-[data-theme='dark'] .vacation { --tint: #4c3266; }
-[data-theme='dark'] .freelance { --tint: #204a41; }
 [data-theme='dark'] :is(#notice, .error, .danger) { color: #ffaaaa; }
-[data-theme='dark'] dialog::backdrop { background: #070e1bbb; }
 
 /* Mantém o espaçamento do calendário mesmo quando os resumos estão vazios. */
 #month-stats[hidden] + #month-earnings,
@@ -805,57 +801,25 @@ select {
   margin-top: 1.25rem;
 }
 
-/* No computador, os rótulos e os limites da grelha distinguem os dias num relance. */
+/* Rótulos legíveis no computador. O telemóvel usa os mesmos tons nos pontos. */
 @media (min-width: 621px) {
-  .calendar {
-    --calendar-grid: #aab9d1;
-    --calendar-hover: #e5eeff;
-    --calendar-selected: #d5e4ff;
-  }
-  .calendar :is(.day, .blank) { border-color: var(--calendar-grid); }
-  .calendar .day:hover { background: var(--calendar-hover); }
-  .calendar .day[aria-pressed='true'] { background: var(--calendar-selected); }
   .calendar .day-tag {
     background: var(--tag-background);
-    color: var(--tag-text, #fff);
+    color: var(--tag-text);
     font-weight: 750;
   }
-  .calendar .day-tag.extra { --tag-background: #1949a6; }
-  .calendar .day-tag.vacation { --tag-background: #7331a0; }
-  .calendar .day-tag.freelance { --tag-background: #126344; }
-  [data-theme='dark'] .calendar {
-    --calendar-grid: #627492;
-    --calendar-hover: #263b5d;
-    --calendar-selected: #304b76;
-  }
-  [data-theme='dark'] .calendar .day-tag { --tag-text: #132039; }
-  [data-theme='dark'] .calendar .day-tag.extra { --tag-background: #99bdff; }
-  [data-theme='dark'] .calendar .day-tag.vacation { --tag-background: #e2b8ff; }
-  [data-theme='dark'] .calendar .day-tag.freelance { --tag-background: #91e3bd; }
+  .calendar .day-tag.extra { --tag-background: var(--extra-tag); }
+  .calendar .day-tag.vacation { --tag-background: var(--vacation-tag); }
+  .calendar .day-tag.freelance { --tag-background: var(--freelance-tag); }
 }
 
 /* Os dois recortes do logótipo correspondem aos fundos da referência. */
-:root {
-  --surface: #f8fafc;
-  --brand-secondary: #14b8a6;
-}
-header, .panel, dialog { background: var(--surface); }
 .brand img { display: block; width: clamp(136px, 19vw, 175px); height: auto; border-radius: .4rem; }
 .brand .brand-dark { display: none; }
 .intro h1 { max-width: 12ch; }
 .intro-grid i:nth-child(5n) { background: var(--brand-secondary); }
-[data-theme='dark'] {
-  --surface: #111827;
-  --brand-secondary: #10b981;
-}
 [data-theme='dark'] .brand .brand-light { display: none; }
 [data-theme='dark'] .brand .brand-dark { display: block; }
-[data-theme='dark'] :is(.primary, .brand span, .day[aria-current='date'] .number) {
-  background: #3b82f6;
-  border-color: #3b82f6;
-  color: #0b1220;
-}
-[data-theme='dark'] .primary:hover { background: #81b0fb; }
 
 .google-login {
   display: block;
@@ -868,5 +832,4 @@ header, .panel, dialog { background: var(--surface); }
   color: inherit;
   font-weight: 650;
 }
-.google-login:hover { background: #e0f2fe; }
-[data-theme='dark'] .google-login:hover { background: var(--dark-raised); }
+.google-login:hover { background: var(--hover); }
