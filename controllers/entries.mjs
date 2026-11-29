@@ -34,17 +34,17 @@ export async function entriesController({ req, route, method, url, json }, user)
     const from = url.searchParams.get('from');
     const to = url.searchParams.get('to');
     if (!dateValid(from) || !dateValid(to) || from > to) throw error(400, 'Intervalo inválido.');
-    return json(200, listEntries(user.id, from, to));
+    return json(200, await listEntries(user.id, from, to));
   }
   if (route === '/api/entries' && method === 'POST') {
-    return json(201, { id: createEntry(user.id, entryFrom(await readJSON(req), user)) });
+    return json(201, { id: await createEntry(user.id, entryFrom(await readJSON(req), user)) });
   }
   const id = Number(/^\/api\/entries\/(\d{1,15})$/.exec(route)?.[1]);
-  if (Number.isFinite(id) && ['DELETE', 'PUT'].includes(method)) {
+  if (Number.isInteger(id) && id > 0 && id <= 2_147_483_647 && ['DELETE', 'PUT'].includes(method)) {
     const changed =
       method === 'PUT'
-        ? updateEntry(user.id, id, entryFrom(await readJSON(req), user))
-        : deleteEntry(user.id, id);
+        ? await updateEntry(user.id, id, entryFrom(await readJSON(req), user))
+        : await deleteEntry(user.id, id);
     if (!changed) throw error(404, 'Registo indisponível.');
     return json(200, {});
   }

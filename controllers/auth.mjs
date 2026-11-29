@@ -37,12 +37,12 @@ export async function authController({ req, res, route, method, json }) {
       if (register) throw error(409, 'Já existe uma conta com esse email.');
       throw error(401, 'Email ou palavra-passe incorretos.');
     }
-    res.setHeader('Set-Cookie', cookie(createSession(account.id, token, sessionAge), sessionAge));
+    res.setHeader('Set-Cookie', cookie(await createSession(account.id, token, sessionAge), sessionAge));
     json(register ? 201 : 200, account);
     return null;
   }
 
-  const user = findSession(token);
+  const user = await findSession(token);
   if (method === 'GET' && route === '/api/session') {
     json(200, user);
     return null;
@@ -52,12 +52,12 @@ export async function authController({ req, res, route, method, json }) {
     const data = await readJSON(req);
     const overtime_rate_cents = optionalCents(data.overtime_rate_cents);
     const labor_rate_cents = optionalCents(data.labor_rate_cents);
-    updateRates(user.id, overtime_rate_cents, labor_rate_cents);
+    await updateRates(user.id, overtime_rate_cents, labor_rate_cents);
     json(200, { ...user, overtime_rate_cents, labor_rate_cents });
     return null;
   }
   if (method === 'POST' && route === '/api/logout') {
-    removeSession(token);
+    await removeSession(token);
     res.setHeader('Set-Cookie', cookie('', 0));
     json(200, {});
     return null;

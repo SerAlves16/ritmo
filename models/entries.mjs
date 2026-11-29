@@ -1,32 +1,43 @@
 import { database } from './database.mjs';
 
-// Inclui intervalos iniciados antes do mês quando ainda abrangem dias visíveis.
-export function listEntries(userId, from, to) {
-  return database
-    .prepare(
-      'SELECT id,kind,start,end,minutes,project,note,amount_cents,daily_rate_cents FROM entries WHERE user_id = ? AND start <= ? AND end >= ? ORDER BY start,id',
-    )
-    .all(userId, to, from);
+// A API devolve datas de calendário sem a conversão de fuso horário do cliente PostgreSQL.
+export async function listEntries(userId, from, to) {
+  const { rows } = await database.query(
+    `SELECT id, kind, to_char(start_date, 'YYYY-MM-DD') AS start, to_char(end_date, 'YYYY-MM-DD') AS "end",
+            minutes, project, note, amount_cents, daily_rate_cents
+     FROM ritmo.entries WHERE user_id = $1 AND start_date <= $3 AND end_date >= $2 ORDER BY start_date, id`,
+    [userId, from, to],
+  );
+  return rows;
 }
 
-export function createEntry(userId, values) {
-  const result = database
-    .prepare(
-      'INSERT INTO entries(user_id,kind,start,end,minutes,project,note,amount_cents,daily_rate_cents) VALUES (?,?,?,?,?,?,?,?,?)',
-    )
-    .run(userId, ...values);
-  return Number(result.lastInsertRowid);
+export async function createEntry(userId, values) {
+  const { rows } = await database.query(
+    `INSERT INTO ritmo.entries(user_id, kind, start_date, end_date, minutes, project, note, amount_cents, daily_rate_cents)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id`,
+    [userId, ...values],
+  );
+  return rows[0].id;
 }
 
-// Todas as alterações incluem o dono do registo na condição.
-export function updateEntry(userId, id, values) {
-  return database
-    .prepare(
-      "UPDATE entries SET kind=?,start=?,end=?,minutes=?,project=?,note=?,amount_cents=?,daily_rate_cents=CASE WHEN kind='freelance' AND ?='freelance' AND ? IS NULL AND amount_cents IS NULL AND daily_rate_cents IS NOT NULL THEN daily_rate_cents ELSE ? END WHERE id=? AND user_id=?",
-    )
-    .run(...values.slice(0, -1), values[0], values.at(-2), values.at(-1), id, userId).changes;
+// Mantém a diária histórica ao editar um trabalho freelance que já a tinha aplicada.
+export async function updateEntry(userId, id, values) {
+  const { rowCount } = await database.query(
+    `UPDATE ritmo.entries
+     SET kind = $1, start_date = $2, end_date = $3, minutes = $4, project = $5, note = $6, amount_cents = $7::integer,
+         daily_rate_cents = CASE
+           WHEN kind = 'freelance' AND $1 = 'freelance' AND $7::integer IS NULL AND amount_cents IS NULL
+           THEN COALESCE(daily_rate_cents, $8) ELSE $8
+         END
+     WHERE id = $9 AND user_id = $10`,
+    [...values, id, userId],
+  );
+  return rowCount;
 }
 
-export function deleteEntry(userId, id) {
-  return database.prepare('DELETE FROM entries WHERE id=? AND user_id=?').run(id, userId).changes;
+export async function deleteEntry(userId, id) {
+  const { rowCount } = await database.query('DELETE FROM ritmo.entries WHERE id = $1 AND user_id = $2', [
+    id, userId,
+  ]);
+  return rowCount;
 }
