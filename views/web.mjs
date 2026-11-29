@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 // Publica apenas os ficheiros que fazem parte da interface.
 const files = new Map([
   ['/', ['index.html', 'text/html']],
+  ['/privacidade', ['privacy.html', 'text/html']],
   ['/app.js', ['app.js', 'text/javascript']],
   ['/style.css', ['style.css', 'text/css']],
   ['/ritmora-light.png', ['ritmora-light.png', 'image/png']],

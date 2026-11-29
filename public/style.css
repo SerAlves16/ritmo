@@ -833,3 +833,13 @@ select {
   font-weight: 650;
 }
 .google-login:hover { background: var(--hover); }
+
+.privacy-policy {
+  max-width: 52rem;
+  margin-inline: auto;
+  padding: clamp(1.25rem, 4vw, 2.5rem);
+}
+.privacy-policy h2 { margin-top: 1.5rem; }
+.privacy-policy p, .privacy-policy li { margin-top: .6rem; }
+.legal-footer { padding: 1rem; text-align: center; }
+.legal-footer a { color: var(--accent-text); }
