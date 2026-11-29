@@ -139,7 +139,8 @@ h3 {
 }
 .stats {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
   gap: 1rem;
   margin: 1.5rem 0;
 }
@@ -709,7 +710,8 @@ select {
 }
 .earnings dl {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
   gap: 0.6rem;
   margin: 0;
 }
@@ -796,3 +798,38 @@ select {
 [data-theme='dark'] .freelance { --tint: #204a41; }
 [data-theme='dark'] :is(#notice, .error, .danger) { color: #ffaaaa; }
 [data-theme='dark'] dialog::backdrop { background: #070e1bbb; }
+
+/* Mantém o espaçamento do calendário mesmo quando os resumos estão vazios. */
+#month-stats[hidden] + #month-earnings,
+#month-stats[hidden] + #month-earnings[hidden] + .workspace {
+  margin-top: 1.25rem;
+}
+
+/* No computador, os rótulos e os limites da grelha distinguem os dias num relance. */
+@media (min-width: 621px) {
+  .calendar {
+    --calendar-grid: #aab9d1;
+    --calendar-hover: #e5eeff;
+    --calendar-selected: #d5e4ff;
+  }
+  .calendar :is(.day, .blank) { border-color: var(--calendar-grid); }
+  .calendar .day:hover { background: var(--calendar-hover); }
+  .calendar .day[aria-pressed='true'] { background: var(--calendar-selected); }
+  .calendar .day-tag {
+    background: var(--tag-background);
+    color: var(--tag-text, #fff);
+    font-weight: 750;
+  }
+  .calendar .day-tag.extra { --tag-background: #1949a6; }
+  .calendar .day-tag.vacation { --tag-background: #7331a0; }
+  .calendar .day-tag.freelance { --tag-background: #126344; }
+  [data-theme='dark'] .calendar {
+    --calendar-grid: #627492;
+    --calendar-hover: #263b5d;
+    --calendar-selected: #304b76;
+  }
+  [data-theme='dark'] .calendar .day-tag { --tag-text: #132039; }
+  [data-theme='dark'] .calendar .day-tag.extra { --tag-background: #99bdff; }
+  [data-theme='dark'] .calendar .day-tag.vacation { --tag-background: #e2b8ff; }
+  [data-theme='dark'] .calendar .day-tag.freelance { --tag-background: #91e3bd; }
+}

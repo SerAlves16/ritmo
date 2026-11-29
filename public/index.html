@@ -60,31 +60,31 @@
           </div>
           <button class="primary" id="add">+ Novo registo</button>
         </div>
-        <div class="stats" aria-label="Totais do mês">
-          <div class="panel metric">
+        <div id="month-stats" class="stats" aria-label="Totais do mês" hidden>
+          <div id="extra-metric" class="panel metric" hidden>
             <span><b class="metric-icon extra" aria-hidden="true">◷</b>Horas extra</span
             ><strong id="extra-total">0 h</strong>
           </div>
-          <div class="panel metric">
+          <div id="vacation-metric" class="panel metric" hidden>
             <span><b class="metric-icon vacation" aria-hidden="true">☀</b>Férias</span
             ><strong id="vacation-total">0 dias</strong>
           </div>
-          <div class="panel metric">
+          <div id="freelance-metric" class="panel metric" hidden>
             <span><b class="metric-icon freelance" aria-hidden="true">▦</b>Freelance</span
             ><strong id="freelance-total">0 dias</strong>
           </div>
         </div>
-        <section class="panel earnings" aria-labelledby="earnings-title">
+        <section id="month-earnings" class="panel earnings" aria-labelledby="earnings-title" hidden>
           <div>
             <h2 id="earnings-title">A receber</h2>
             <p id="earnings-month"></p>
           </div>
           <dl>
-            <div>
+            <div id="overtime-pay-row" hidden>
               <dt>Horas extra</dt>
               <dd id="overtime-pay">—</dd>
             </div>
-            <div>
+            <div id="freelance-pay-row" hidden>
               <dt>Freelance</dt>
               <dd id="freelance-pay">—</dd>
             </div>

@@ -277,6 +277,11 @@ function render() {
     (total, entry) => total + (entry.kind === 'extra' ? entry.minutes : 0),
     0,
   );
+  const available = !loading && !loadFailed;
+  $('month-stats').hidden = !available || !(extraMinutes || vacation.size || freelance.size);
+  $('extra-metric').hidden = !extraMinutes;
+  $('vacation-metric').hidden = !vacation.size;
+  $('freelance-metric').hidden = !freelance.size;
   $('extra-total').textContent = duration(extraMinutes);
   renderEarnings(first, last, extraMinutes);
   $('vacation-total').textContent = count(vacation.size);
@@ -297,11 +302,14 @@ function renderEarnings(first, last, extraMinutes) {
   const overtime = overtimeRate == null ? 0 : Math.round((extraMinutes * overtimeRate) / 60);
   let freelance = 0;
   let missingFreelance = false;
+  let hasFreelance = false;
   for (const entry of entries) {
     if (entry.kind !== 'freelance') continue;
+    if (entry.amount_cents != null && entry.start < iso(first)) continue;
+    hasFreelance = true;
     // Um valor fixo entra uma vez, no mês de início. Uma diária acompanha os dias de cada mês.
     if (entry.amount_cents != null) {
-      if (entry.start >= iso(first)) freelance += entry.amount_cents;
+      freelance += entry.amount_cents;
     } else if (entry.daily_rate_cents != null) {
       const from = Math.max(Date.parse(entry.start), first.getTime());
       const to = Math.min(Date.parse(entry.end), last.getTime());
@@ -312,6 +320,9 @@ function renderEarnings(first, last, extraMinutes) {
   }
   const missingOvertime = extraMinutes > 0 && overtimeRate == null;
   const unavailable = loading || loadFailed;
+  $('month-earnings').hidden = unavailable || !(extraMinutes || hasFreelance);
+  $('overtime-pay-row').hidden = !extraMinutes;
+  $('freelance-pay-row').hidden = !hasFreelance;
   $('earnings-month').textContent = monthFormat.format(first);
   $('overtime-pay').textContent = unavailable || missingOvertime ? '—' : formatMoney(overtime);
   $('freelance-pay').textContent = unavailable ? '—' : formatMoney(freelance);
@@ -508,6 +519,21 @@ $('profile-button').onclick = () => {
 };
 $('close-profile').onclick = () => {
   if (!profileSave.disabled) profileDialog.close();
+};
+function isProfileBackdrop(event) {
+  if (event.target !== profileDialog) return false;
+  const { left, right, top, bottom } = profileDialog.getBoundingClientRect();
+  return event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom;
+}
+
+// Só fecha quando o clique começa e termina fora do perfil.
+let profileBackdropPressed = false;
+profileDialog.onpointerdown = (event) => {
+  profileBackdropPressed = isProfileBackdrop(event);
+};
+profileDialog.onclick = (event) => {
+  if (profileBackdropPressed && isProfileBackdrop(event) && !profileSave.disabled) profileDialog.close();
+  profileBackdropPressed = false;
 };
 profileDialog.oncancel = (event) => {
   if (profileSave.disabled) event.preventDefault();
