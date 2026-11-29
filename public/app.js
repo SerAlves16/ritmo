@@ -48,7 +48,7 @@ async function api(path, method = 'GET', body) {
   const data = await res.json();
   if (!res.ok) {
     if (res.status === 401 && account) setAccount(null);
-    throw new Error(data.error);
+    throw new Error(typeof data === 'string' ? data : data.error || 'Ocorreu um erro. Tenta novamente.');
   }
   return data;
 }

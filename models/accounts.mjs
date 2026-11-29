@@ -1,6 +1,6 @@
 import { randomBytes, scrypt, createHash, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
-import { database, transaction } from './database.mjs';
+import { query, transaction } from './database.mjs';
 
 const key = promisify(scrypt);
 const digest = (token) => createHash('sha256').update(token).digest('hex');
@@ -9,7 +9,7 @@ const accountColumns = 'id, name, email, overtime_rate_cents, labor_rate_cents';
 export async function createAccount(name, email, password) {
   const salt = randomBytes(16).toString('hex');
   const hash = (await key(password, salt, 64)).toString('hex');
-  const { rows } = await database.query(
+  const { rows } = await query(
     `INSERT INTO ritmo.users(name, email, salt, password) VALUES ($1, $2, $3, $4)
      ON CONFLICT(email) DO NOTHING RETURNING ${accountColumns}`,
     [name, email, salt, hash],
@@ -18,7 +18,7 @@ export async function createAccount(name, email, password) {
 }
 
 export async function authenticate(email, password) {
-  const { rows: [row] } = await database.query(
+  const { rows: [row] } = await query(
     `SELECT ${accountColumns}, password, salt FROM ritmo.users WHERE email = $1`,
     [email],
   );
@@ -31,7 +31,7 @@ export async function authenticate(email, password) {
 
 export async function findSession(token) {
   if (!token) return null;
-  const { rows } = await database.query(
+  const { rows } = await query(
     `SELECT u.id, u.name, u.email, u.overtime_rate_cents, u.labor_rate_cents
      FROM ritmo.sessions s JOIN ritmo.users u ON u.id = s.user_id
      WHERE s.token = $1 AND s.expires > $2`,
@@ -55,11 +55,11 @@ export async function createSession(userId, previousToken, maxAge) {
 }
 
 export async function removeSession(token) {
-  await database.query('DELETE FROM ritmo.sessions WHERE token = $1', [digest(token)]);
+  await query('DELETE FROM ritmo.sessions WHERE token = $1', [digest(token)]);
 }
 
 export async function updateRates(userId, overtime, labor) {
-  await database.query('UPDATE ritmo.users SET overtime_rate_cents = $1, labor_rate_cents = $2 WHERE id = $3', [
+  await query('UPDATE ritmo.users SET overtime_rate_cents = $1, labor_rate_cents = $2 WHERE id = $3', [
     overtime, labor, userId,
   ]);
 }
