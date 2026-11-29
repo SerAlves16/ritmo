@@ -292,7 +292,7 @@ h3 {
   gap: 1rem;
 }
 .intro {
-  background: #163d2d;
+  background: #0f172a;
   color: white;
   border-radius: 18px;
   padding: clamp(1.5rem, 5vw, 4rem);
@@ -446,14 +446,14 @@ dialog::backdrop {
 
 /* Agenda mensal: uma grelha legível no computador e marcadores compactos no telemóvel. */
 :root {
-  --green: #2857ce;
+  --green: #2563eb;
   --line: #e1e7f1;
-  --muted: #52627a;
+  --muted: #64748b;
   --extra: #204fa9;
   --vacation: #7041a5;
   --freelance: #166447;
-  color: #18263d;
-  background: #f3f6fb;
+  color: #0f172a;
+  background: #e0f2fe;
 }
 header {
   padding-inline: max(1rem, calc((100vw - 1280px) / 2));
@@ -464,10 +464,10 @@ header {
 }
 .brand span {
   background: var(--green);
-  box-shadow: 0 4px 9px #2857ce30;
+  box-shadow: 0 4px 9px #2563eb30;
 }
 .primary {
-  box-shadow: 0 3px 7px #2857ce20;
+  box-shadow: 0 3px 7px #2563eb20;
 }
 .primary:hover {
   background: #2046ae;
@@ -622,7 +622,7 @@ main {
   background: #f4f7fc;
 }
 .intro {
-  background: radial-gradient(ellipse at bottom right, #305cb7, #172a54 70%);
+  background: radial-gradient(ellipse at bottom right, #2563eb, #0f172a 70%);
 }
 .intro p {
   color: #e1ebff;
@@ -770,15 +770,15 @@ select {
 
 :root[data-theme='dark'] {
   color-scheme: dark;
-  color: #e3ecfa;
-  background: #101827;
+  color: #f1f5f9;
+  background: #0b1220;
   --line: #32415b;
-  --muted: #aebdd4;
+  --muted: #94a3b8;
   --green: #9abbff;
   --extra: #a6c5ff;
   --vacation: #e4bfff;
   --freelance: #a0e7cc;
-  --dark-surface: #192438;
+  --dark-surface: #111827;
   --dark-raised: #202e46;
 }
 [data-theme='dark'] :is(header, .panel, dialog, button, input, select, textarea) { background: var(--dark-surface); }
@@ -789,8 +789,8 @@ select {
 [data-theme='dark'] .day[aria-pressed='true'] { background: #263f65; }
 [data-theme='dark'] :is(.primary, .brand span, .day[aria-current='date'] .number) {
   color: #ffffff;
-  background: #2857ce;
-  border-color: #2857ce;
+  background: #2563eb;
+  border-color: #2563eb;
 }
 [data-theme='dark'] .primary:hover { background: #2046ae; }
 [data-theme='dark'] .extra { --tint: #254069; }
@@ -833,3 +833,40 @@ select {
   [data-theme='dark'] .calendar .day-tag.vacation { --tag-background: #e2b8ff; }
   [data-theme='dark'] .calendar .day-tag.freelance { --tag-background: #91e3bd; }
 }
+
+/* Os dois recortes do logótipo correspondem aos fundos da referência. */
+:root {
+  --surface: #f8fafc;
+  --brand-secondary: #14b8a6;
+}
+header, .panel, dialog { background: var(--surface); }
+.brand img { display: block; width: clamp(136px, 19vw, 175px); height: auto; border-radius: .4rem; }
+.brand .brand-dark { display: none; }
+.intro h1 { max-width: 12ch; }
+.intro-grid i:nth-child(5n) { background: var(--brand-secondary); }
+[data-theme='dark'] {
+  --surface: #111827;
+  --brand-secondary: #10b981;
+}
+[data-theme='dark'] .brand .brand-light { display: none; }
+[data-theme='dark'] .brand .brand-dark { display: block; }
+[data-theme='dark'] :is(.primary, .brand span, .day[aria-current='date'] .number) {
+  background: #3b82f6;
+  border-color: #3b82f6;
+  color: #0b1220;
+}
+[data-theme='dark'] .primary:hover { background: #81b0fb; }
+
+.google-login {
+  display: block;
+  margin-top: .8rem;
+  padding: .55rem .8rem;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  text-align: center;
+  text-decoration: none;
+  color: inherit;
+  font-weight: 650;
+}
+.google-login:hover { background: #e0f2fe; }
+[data-theme='dark'] .google-login:hover { background: var(--dark-raised); }

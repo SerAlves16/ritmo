@@ -1,0 +1,14 @@
+{
+  "id": "/",
+  "name": "Ritmora: Gestão de Tempo",
+  "short_name": "Ritmora",
+  "lang": "pt-PT",
+  "description": "Calendário de trabalho para registar horas extra, férias e trabalho freelance.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#e0f2fe",
+  "theme_color": "#2563eb",
+  "icons": [
+    { "src": "/ritmora-icon.png", "sizes": "224x224", "type": "image/png" }
+  ]
+}

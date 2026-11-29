@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+Sitemap: https://ritmo-topaz-one.vercel.app/sitemap.xml

@@ -1,4 +1,4 @@
-# Ritmo
+# Ritmora: Gestão de Tempo
 
 Calendário de trabalho para horas extra, férias e dias freelance. Cada conta tem os seus próprios registos.
 
@@ -51,3 +51,65 @@ No calendário, usa **Mês anterior**, **Mês seguinte** ou **Escolher mês** pa
 ## Tarifas e valores a receber
 
 Em **Perfil**, define a tarifa de hora extra em euros por hora e a mão de obra em euros por dia. O resumo usa a tarifa de hora extra atual para o mês consultado. No freelance, podes indicar um preço fixo por trabalho. Esse valor entra no mês de início. Se deixares o campo em branco, a tarifa diária disponível quando guardas é associada ao registo, e cada dia entra no seu mês. Trabalhos anteriores sem preço podem ser abertos e editados.
+
+
+## Roteiro
+
+| Funcionalidade | Estado |
+| --- | --- |
+| Calendário mensal | Implementada |
+| Registo de horas extra | Implementada |
+| Registo de férias | Implementada |
+| Gestão de trabalho freelance | Implementada |
+| Contas individuais | Implementada |
+| Gestão de turnos | Proposta futura |
+| Banco de horas | Proposta futura |
+| Cálculo da remuneração de horas extra | Proposta futura |
+| Feriados nacionais | Proposta futura |
+| Gestão de faltas e folgas | Proposta futura |
+| Exportação PDF/Excel | Proposta futura |
+| Gestão de múltiplos empregos | Proposta futura |
+| Estatísticas anuais | Proposta futura |
+| Sincronização entre dispositivos | Proposta futura |
+
+O Ritmora já estima o valor das horas extra pela tarifa fixa do perfil. A proposta de cálculo da remuneração refere-se a regras adicionais que ainda estão por definir.
+
+Os registos já podem ser consultados em vários dispositivos com a mesma conta e ligação à Internet. A proposta de sincronização contempla funcionalidades adicionais por definir, como trabalhar offline e sincronizar quando a ligação voltar. O tema é guardado no navegador.
+
+
+## Autenticação JWT
+
+O servidor requer `JWT_SECRET` com 32 bytes aleatórios em hexadecimal. Para gerar uma chave para o ambiente de destino:
+
+```powershell
+node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
+```
+
+Na Vercel, guarda a chave como **Secret** para Production antes de publicar a atualização. Usa chaves distintas nos restantes ambientes. A atualização e a rotação da chave exigem um novo início de sessão. Os JWT expiram em sete dias e o logout revoga a sessão no PostgreSQL.
+
+## Ficha Google Play (pt-PT)
+
+**Nome** — Ritmora: Gestão de Tempo
+
+**Descrição curta** — Regista horas extra, férias e trabalho freelance num calendário mensal.
+
+**Descrição completa**
+
+Organiza o teu tempo de trabalho no Ritmora. Regista horas extra, férias e dias freelance e consulta tudo no calendário mensal.
+
+Define a tarifa de horas extra e a diária de mão de obra. Nos trabalhos freelance, indica um valor total ou usa a diária do perfil. Consulta os dias por projeto e estima quanto tens a receber no mês.
+
+Cada conta tem os seus próprios registos. Podes escolher o modo escuro no perfil.
+
+Usa o ícone Ritmora e capturas reais do calendário, do registo diário e do resumo mensal quando existir uma versão Android para publicar.
+
+## Entrar com Google
+
+Cria um cliente OAuth do tipo **Web application** no Google Cloud. Adiciona o callback exato aos **Authorized redirect URIs**:
+
+- Local — `http://127.0.0.1:3000/api/auth/google/callback`
+- Produção — `https://ritmo-topaz-one.vercel.app/api/auth/google/callback`
+
+Em cada ambiente configura `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` e `GOOGLE_REDIRECT_URI`. Executa `npm run db:migrate` para adicionar a identidade Google à base. Se a app OAuth estiver em teste, adiciona as contas autorizadas na configuração da Google.
+
+A primeira entrada cria uma conta quando o email está disponível. Uma conta existente com palavra-passe continua a entrar por email e palavra-passe. A identidade Google é associada pelo identificador estável do Google, nunca só por coincidência de email.

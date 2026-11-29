@@ -3,13 +3,31 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Ritmo — Calendário de trabalho</title>
+    <title>Ritmora: Gestão de Tempo | Horas extra e férias</title>
+    <meta name="description" content="Organiza horas extra, férias e trabalho freelance num calendário. Acompanha os dias trabalhados e estima quanto tens a receber." />
+    <link rel="canonical" href="https://ritmo-topaz-one.vercel.app/" />
+    <link rel="icon" type="image/png" href="/ritmora-icon.png" />
+    <link rel="apple-touch-icon" href="/ritmora-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="theme-color" content="#2563eb" />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="pt_PT" />
+    <meta property="og:site_name" content="Ritmora: Gestão de Tempo" />
+    <meta property="og:title" content="Ritmora: Gestão de Tempo" />
+    <meta property="og:description" content="Regista horas extra, férias e dias freelance. Consulta os teus totais num calendário mensal." />
+    <meta property="og:url" content="https://ritmo-topaz-one.vercel.app/" />
+    <meta property="og:image" content="https://ritmo-topaz-one.vercel.app/ritmora-social.png" />
+    <meta property="og:image:alt" content="Logótipo Ritmora com calendário e relógio" />
+    <meta name="twitter:card" content="summary_large_image" />
     <link rel="stylesheet" href="/style.css" />
     <script type="module" src="/app.js"></script>
   </head>
   <body>
     <header>
-      <a class="brand" href="/"><span aria-hidden="true">▦</span> Ritmo</a>
+      <a class="brand" href="/" aria-label="Ritmora: Gestão de Tempo">
+        <img class="brand-light" src="/ritmora-light.png" alt="Ritmora: Gestão de Tempo" width="673" height="218" />
+        <img class="brand-dark" src="/ritmora-dark.png" alt="" width="674" height="218" />
+      </a>
       <div id="account" hidden>
         <span id="username"></span><button id="profile-button">Perfil</button
         ><button id="logout">Sair</button>
@@ -17,9 +35,9 @@
     </header>
     <main>
       <p id="notice" role="status"></p>
-      <section id="auth" hidden>
+      <section id="auth">
         <div class="intro">
-          <h1>O teu tempo, dia a dia.</h1>
+          <h1>Ritmora: Gestão de Tempo</h1>
           <p>Regista horas extra, férias e dias de trabalho freelance num só calendário.</p>
           <div class="intro-grid" aria-hidden="true">
             <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
@@ -50,6 +68,7 @@
             <p class="error" id="auth-error" role="alert"></p>
             <button class="primary" id="auth-submit">Criar conta</button>
           </form>
+          <a id="google-login" class="google-login" href="/api/auth/google" hidden>Continuar com Google</a>
         </div>
       </section>
       <section id="dashboard" hidden>

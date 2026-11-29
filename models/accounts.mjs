@@ -24,7 +24,7 @@ export async function authenticate(email, password) {
   );
   // Executa a derivação mesmo quando o email não existe.
   const hash = await key(password, row?.salt || 'invalid-account', 64);
-  if (!row || !timingSafeEqual(hash, Buffer.from(row.password, 'hex'))) return null;
+  if (!row?.password || !timingSafeEqual(hash, Buffer.from(row.password, 'hex'))) return null;
   const { id, name, overtime_rate_cents, labor_rate_cents } = row;
   return { id, name, email: row.email, overtime_rate_cents, labor_rate_cents };
 }
@@ -40,8 +40,8 @@ export async function findSession(token) {
   return rows[0] ?? null;
 }
 
-export async function createSession(userId, previousToken, maxAge) {
-  const token = randomBytes(32).toString('hex');
+// Guarda apenas o hash do JWT para revogar sessões sem guardar o token utilizável.
+export async function createSession(userId, token, previousToken, maxAge) {
   const now = Date.now();
   await transaction(async (client) => {
     await client.query('DELETE FROM ritmo.sessions WHERE expires <= $1 OR token = $2', [
@@ -51,7 +51,6 @@ export async function createSession(userId, previousToken, maxAge) {
       digest(token), userId, now + maxAge * 1000,
     ]);
   });
-  return token;
 }
 
 export async function removeSession(token) {
@@ -62,4 +61,20 @@ export async function updateRates(userId, overtime, labor) {
   await query('UPDATE ritmo.users SET overtime_rate_cents = $1, labor_rate_cents = $2 WHERE id = $3', [
     overtime, labor, userId,
   ]);
+}
+
+// O ID Google é estável. Um email coincidente nunca vincula uma conta criada com palavra-passe.
+export async function getGoogleAccount(subject, email, name) {
+  const lookup = async () => (await query(
+    `SELECT ${accountColumns} FROM ritmo.users WHERE google_subject = $1`,
+    [subject],
+  )).rows[0] ?? null;
+  const known = await lookup();
+  if (known) return known;
+  const { rows } = await query(
+    `INSERT INTO ritmo.users(name, email, salt, password, google_subject) VALUES ($1, $2, '', '', $3)
+     ON CONFLICT DO NOTHING RETURNING ${accountColumns}`,
+    [name, email, subject],
+  );
+  return rows[0] ?? await lookup();
 }

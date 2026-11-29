@@ -1,3 +1,4 @@
+import { googleController } from './controllers/google.mjs';
 import { createServer } from 'node:http';
 import { authController } from './controllers/auth.mjs';
 import { entriesController } from './controllers/entries.mjs';
@@ -6,6 +7,7 @@ import { renderWeb } from './views/web.mjs';
 
 const server = createServer(async (req, res) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
   res.setHeader(
     'Content-Security-Policy',
     "default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'",
@@ -25,11 +27,14 @@ const server = createServer(async (req, res) => {
       throw error(403, 'Pedido recusado.');
 
     const context = { req, res, url, route, method, json };
+    if (method === 'GET' && ['/api/auth/options', '/api/auth/google', '/api/auth/google/callback'].includes(route)) {
+      return await googleController(context);
+    }
     const user = await authController(context);
     if (user) await entriesController(context, user);
   } catch (cause) {
     if (cause.status === 503) {
-      console.warn('PostgreSQL indisponível.', cause.cause?.code ?? 'ligação ou configuração');
+      console.warn('Serviço indisponível.', cause.cause?.code ?? 'ligação ou configuração');
       res.setHeader('Retry-After', '30');
     } else if (!cause.status) {
       console.error(cause);

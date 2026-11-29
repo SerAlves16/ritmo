@@ -1,5 +1,5 @@
 {
-  "name": "ritmo",
+  "name": "ritmora",
   "private": true,
   "type": "module",
   "engines": {
@@ -8,9 +8,11 @@
   "scripts": {
     "start": "node --env-file-if-exists=.env server.mjs",
     "db:migrate": "node --env-file-if-exists=.env scripts/migrate.mjs",
-    "db:import-sqlite": "node --env-file-if-exists=.env scripts/import-sqlite.mjs"
+    "db:import-sqlite": "node --env-file-if-exists=.env scripts/import-sqlite.mjs",
+    "test": "node --test"
   },
   "dependencies": {
+    "jose": "^6.2.18",
     "pg": "^8.23.1"
   }
 }

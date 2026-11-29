@@ -559,6 +559,18 @@ profileForm.onsubmit = async (event) => {
   }
 };
 
+const googleResult = new URLSearchParams(location.search).get('google');
+if (googleResult) {
+  const messages = {
+    existing: 'Já existe uma conta com esse email. Entra com a tua palavra-passe.',
+    failed: 'O início de sessão com Google foi cancelado ou falhou. Tenta novamente.',
+    unavailable: 'O início de sessão com Google está temporariamente indisponível.',
+  };
+  $('notice').textContent = messages[googleResult] || messages.failed;
+  history.replaceState(null, '', location.pathname);
+}
+api('auth/options').then(({ google }) => { $('google-login').hidden = !google; }).catch(() => {});
+
 api('session')
   .then(setAccount)
   .catch((err) => {
