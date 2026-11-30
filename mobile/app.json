@@ -1,0 +1,36 @@
+{
+  "expo": {
+    "name": "Ritmora: Gestão de Tempo",
+    "slug": "ritmora",
+    "version": "1.0.3",
+    "icon": "./icon.png",
+    "userInterfaceStyle": "automatic",
+    "android": {
+      "package": "gestao.ritmora.app",
+      "versionCode": 4,
+      "allowBackup": false,
+      "blockedPermissions": [
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.VIBRATE"
+      ]
+    },
+    "plugins": [
+      "expo-secure-store",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./icon.png",
+          "imageWidth": 115,
+          "backgroundColor": "#E0F2FE",
+          "dark": {
+            "backgroundColor": "#0B1220"
+          }
+        }
+      ],
+      "./plugins/release-signing.js"
+    ],
+    "scheme": "gestao.ritmora.app"
+  }
+}

@@ -88,3 +88,11 @@ export async function deleteAccount(userId) {
     await client.query('DELETE FROM ritmo.users WHERE id = $1', [userId]);
   });
 }
+
+export async function consumeMobileHandoff(token, userId) {
+  const { rowCount } = await query(
+    'DELETE FROM ritmo.sessions WHERE token = $1 AND user_id = $2 AND expires > $3',
+    [digest(token), userId, Date.now()],
+  );
+  return rowCount === 1;
+}

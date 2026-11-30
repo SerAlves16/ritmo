@@ -27,7 +27,8 @@ const server = createServer(async (req, res) => {
       throw error(403, 'Pedido recusado.');
 
     const context = { req, res, url, route, method, json };
-    if (method === 'GET' && ['/api/auth/options', '/api/auth/google', '/api/auth/google/callback'].includes(route)) {
+    if ((method === 'GET' && ['/api/auth/options', '/api/auth/google', '/api/auth/google/callback'].includes(route)) ||
+        (method === 'POST' && route === '/api/auth/google/mobile/exchange')) {
       return await googleController(context);
     }
     const user = await authController(context);
