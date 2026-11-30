@@ -191,10 +191,11 @@ h3 {
 }
 .workspace {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(230px, 300px);
+  grid-template-columns: minmax(0, 1fr);
   gap: 1rem;
   align-items: start;
 }
+html { scrollbar-gutter: stable; }
 .calendar {
   overflow: hidden;
 }
@@ -410,11 +411,6 @@ dialog::backdrop {
 .danger {
   color: #992b2b;
 }
-@media (max-width: 850px) {
-  .workspace {
-    grid-template-columns: 1fr;
-  }
-}
 @media (max-width: 580px) {
   #auth {
     grid-template-columns: 1fr;
@@ -434,9 +430,6 @@ dialog::backdrop {
   }
   .page-title button {
     font-size: 0.85rem;
-  }
-  .calendar .toolbar {
-    padding: 0.7rem;
   }
   .day {
     min-height: 54px;
@@ -492,9 +485,6 @@ main {
 .day-tag {
   background: var(--tint);
 }
-.workspace {
-  grid-template-columns: minmax(0, 1fr) minmax(245px, 305px);
-}
 .calendar .toolbar {
   padding: 1.15rem;
   flex-wrap: wrap;
@@ -528,10 +518,7 @@ main {
   background: var(--soft);
   font-weight: 650;
 }
-.day,
-.blank {
-  min-height: 116px;
-}
+#days { grid-auto-rows: 116px; }
 .blank {
   background: var(--soft);
 }
@@ -611,19 +598,13 @@ textarea,
 select {
   border-color: var(--line);
 }
-@media (max-width: 920px) {
-  .workspace {
-    grid-template-columns: 1fr;
-  }
-}
 @media (max-width: 620px) {
   .calendar .toolbar {
+    flex-direction: column;
+    align-items: flex-start;
     padding: 0.7rem;
   }
-  .day,
-  .blank {
-    min-height: 62px;
-  }
+  #days { grid-auto-rows: 62px; }
   .day {
     align-items: center;
     padding-inline: 0.1rem;
@@ -652,7 +633,6 @@ select {
 
 /* Resumo mensal compacto. Os detalhes só aparecem quando há duas origens de pagamento. */
 .month-summary {
-  margin-block: .9rem;
   padding: .65rem .85rem;
 }
 .summary-totals {
@@ -687,15 +667,12 @@ select {
 .summary-breakdown dd { margin: 0; font-size: .875rem; font-variant-numeric: tabular-nums; }
 #earnings-note { margin-top: .4rem; }
 .field-hint { margin-top: -.6rem; }
-#month-summary[hidden] + .workspace { margin-top: 1rem; }
 @media (max-width: 620px) {
   .month-summary { padding: .6rem .7rem; }
   #account { gap: .4rem; }
   #username { max-width: 21vw; }
 }
 
-/* O calendário ocupa a largura disponível quando não há projetos para resumir. */
-.workspace:has(#project-section[hidden]) { grid-template-columns: minmax(0, 1fr); }
 #day-dialog .toolbar { margin-bottom: .65rem; }
 #day-dialog #new-day-entry { width: 100%; }
 .theme-option {
@@ -779,6 +756,7 @@ select {
   gap: .65rem;
 }
 .sticky-board #days {
+  grid-auto-rows: clamp(3.35rem, 11vw, 8rem);
   gap: .65rem;
   padding: .2rem .8rem 1rem;
 }
@@ -793,7 +771,6 @@ select {
   isolation: isolate;
   min-width: 0;
   min-height: 0;
-  aspect-ratio: 1;
   gap: .2rem;
   padding: .32rem .45rem;
   border: 0;
@@ -847,8 +824,8 @@ select {
 }
 @media (max-width: 620px) {
   .sticky-board .week, .sticky-board #days { gap: .27rem; padding-inline: .4rem; }
-  .sticky-board #days { padding-bottom: .75rem; }
-  .sticky-board #days .day { aspect-ratio: auto; min-height: 3.35rem; align-items: stretch; padding: .14rem .22rem; gap: .05rem; }
+  .sticky-board #days { padding-bottom: .75rem; grid-auto-rows: 3.35rem; }
+  .sticky-board #days .day { align-items: stretch; padding: .14rem .22rem; gap: .05rem; }
   .sticky-board .day .number { height: .95rem; min-width: .95rem; font-size: .68rem; }
   .note-preview { gap: 0; }
   .note-line { font-size: .58rem; }

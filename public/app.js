@@ -293,7 +293,8 @@ function render() {
     };
     cells.push(button);
   }
-  while (cells.length % 7) cells.push(element('div', 'blank'));
+  // A grelha reserva seis semanas, incluindo nos meses mais curtos.
+  while (cells.length < 6 * 7) cells.push(element('div', 'blank'));
   const focusedDate = $('days').contains(document.activeElement) && document.activeElement.dataset.date;
   $('days').replaceChildren(...cells);
   if (focusedDate)
