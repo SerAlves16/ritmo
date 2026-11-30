@@ -305,7 +305,7 @@ function render() {
     0,
   );
   const available = !loading && !loadFailed;
-  $('month-stats').hidden = !available || !(extraMinutes || vacation.size || freelance.size);
+  $('month-summary').hidden = !available || !(extraMinutes || vacation.size || freelance.size);
   $('extra-metric').hidden = !extraMinutes;
   $('vacation-metric').hidden = !vacation.size;
   $('freelance-metric').hidden = !freelance.size;
@@ -330,6 +330,7 @@ function renderEarnings(first, last, extraMinutes) {
   let freelance = 0;
   let missingFreelance = false;
   let hasFreelance = false;
+  let hasKnownFreelance = false;
   for (const entry of entries) {
     if (entry.kind !== 'freelance') continue;
     if (entry.amount_cents != null && entry.start < iso(first)) continue;
@@ -337,10 +338,12 @@ function renderEarnings(first, last, extraMinutes) {
     // Um valor fixo entra uma vez, no mês de início. Uma diária acompanha os dias de cada mês.
     if (entry.amount_cents != null) {
       freelance += entry.amount_cents;
+      hasKnownFreelance = true;
     } else if (entry.daily_rate_cents != null) {
       const from = Math.max(Date.parse(entry.start), first.getTime());
       const to = Math.min(Date.parse(entry.end), last.getTime());
       freelance += ((to - from) / 86400000 + 1) * entry.daily_rate_cents;
+      hasKnownFreelance = true;
     } else {
       missingFreelance = true;
     }
@@ -348,12 +351,12 @@ function renderEarnings(first, last, extraMinutes) {
   const missingOvertime = extraMinutes > 0 && overtimeRate == null;
   const unavailable = loading || loadFailed;
   $('month-earnings').hidden = unavailable || !(extraMinutes || hasFreelance);
-  $('overtime-pay-row').hidden = !extraMinutes;
-  $('freelance-pay-row').hidden = !hasFreelance;
-  $('earnings-month').textContent = monthFormat.format(first);
+  // Uma única origem de rendimento já está representada pelo total.
+  $('earnings-breakdown').hidden = unavailable || !(extraMinutes && hasFreelance);
   $('overtime-pay').textContent = unavailable || missingOvertime ? '—' : formatMoney(overtime);
-  $('freelance-pay').textContent = unavailable ? '—' : formatMoney(freelance);
-  $('total-pay').textContent = unavailable ? '—' : formatMoney(overtime + freelance);
+  $('freelance-pay').textContent = unavailable || !hasKnownFreelance ? '—' : formatMoney(freelance);
+  const hasKnownPay = (extraMinutes > 0 && overtimeRate != null) || hasKnownFreelance;
+  $('total-pay').textContent = unavailable || !hasKnownPay ? '—' : formatMoney(overtime + freelance);
   const notes = [];
   if (missingOvertime) notes.push('Define o valor da hora extra no perfil para completar o total.');
   if (missingFreelance) notes.push('Há trabalhos freelance sem valor definido.');

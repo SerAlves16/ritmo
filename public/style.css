@@ -172,26 +172,6 @@ h2 {
 h3 {
   font-size: 1rem;
 }
-.stats {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
-  gap: 1rem;
-  margin: 1.5rem 0;
-}
-.metric {
-  padding: 1rem 1.25rem;
-  display: grid;
-  gap: 0.35rem;
-}
-.metric span {
-  font-size: 0.9rem;
-  color: var(--muted);
-}
-.metric strong {
-  font-size: clamp(1.25rem, 3vw, 2rem);
-  letter-spacing: -0.05em;
-}
 .dot {
   display: inline-block;
   width: 0.65rem;
@@ -449,19 +429,6 @@ dialog::backdrop {
   .intro p {
     margin-bottom: 0;
   }
-  .stats {
-    gap: 0.35rem;
-    margin: 1rem 0;
-  }
-  .metric {
-    padding: 0.6rem 0.4rem;
-  }
-  .metric span {
-    font-size: 0.8rem;
-  }
-  .metric .dot {
-    margin-right: 0.2rem;
-  }
   .page-title {
     align-items: flex-start;
   }
@@ -513,27 +480,6 @@ main {
 .panel {
   box-shadow: 0 3px 14px #192b4d08;
 }
-.stats {
-  margin-block: 1.65rem 1.25rem;
-}
-.metric {
-  padding: 1rem 1.2rem;
-  gap: 0.65rem;
-}
-.metric span {
-  display: flex;
-  align-items: center;
-  gap: 0.7rem;
-  font-weight: 650;
-}
-.metric-icon {
-  display: grid;
-  place-items: center;
-  width: 2.15rem;
-  height: 2.15rem;
-  border-radius: 0.65rem;
-  font-size: 1.15rem;
-}
 .extra {
   --tint: color-mix(in srgb, currentColor 15%, var(--surface));
 }
@@ -543,7 +489,6 @@ main {
 .freelance {
   --tint: color-mix(in srgb, currentColor 15%, var(--surface));
 }
-.metric-icon,
 .day-tag {
   background: var(--tint);
 }
@@ -672,17 +617,6 @@ select {
   }
 }
 @media (max-width: 620px) {
-  .metric {
-    padding: 0.65rem 0.45rem;
-  }
-  .metric span {
-    gap: 0.25rem;
-  }
-  .metric-icon {
-    width: 1.2rem;
-    height: 1.2rem;
-    font-size: 0.85rem;
-  }
   .calendar .toolbar {
     padding: 0.7rem;
   }
@@ -716,66 +650,48 @@ select {
   }
 }
 
-/* Totais do mês selecionado e ajuda junto dos campos monetários. */
-.earnings {
-  display: grid;
-  grid-template-columns: minmax(140px, 0.65fr) 3fr;
-  gap: 0.6rem 1.1rem;
-  padding: 1rem 1.2rem;
-  margin-bottom: 1.25rem;
+/* Resumo mensal compacto. Os detalhes só aparecem quando há duas origens de pagamento. */
+.month-summary {
+  margin-block: .9rem;
+  padding: .65rem .85rem;
 }
-#earnings-month,
-.field-hint,
-#earnings-note {
-  color: var(--muted);
-  font-size: 0.875rem;
-}
-#earnings-month {
-  text-transform: capitalize;
-}
-.earnings dl {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
-  gap: 0.6rem;
+.summary-totals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .4rem .85rem;
   margin: 0;
 }
-.earnings dl > div {
-  min-width: 0;
-}
-.earnings dt {
+.summary-item { flex: 1 1 7rem; min-width: 0; }
+.summary-totals dt, .summary-breakdown dt, #earnings-note, .field-hint {
   color: var(--muted);
-  font-size: 0.875rem;
+  font-size: .875rem;
 }
-.earnings dd {
-  margin: 0.2rem 0 0;
-  font-size: 1.15rem;
-  font-weight: 750;
+.summary-item dd {
+  margin: .05rem 0 0;
+  font-weight: 760;
+  line-height: 1.25;
   overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
 }
-#total-pay {
-  color: var(--accent-text);
+.summary-pay dd { color: var(--accent-text); }
+.summary-pay dt span { font-size: .78rem; }
+.summary-breakdown {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .2rem 1rem;
+  margin: .45rem 0 0;
+  padding-top: .35rem;
+  border-top: 1px solid var(--line);
 }
-#earnings-note {
-  grid-column: 1 / -1;
-}
-.field-hint {
-  margin-top: -0.6rem;
-}
+.summary-breakdown > div { display: flex; flex-wrap: wrap; gap: .15rem .35rem; }
+.summary-breakdown dd { margin: 0; font-size: .875rem; font-variant-numeric: tabular-nums; }
+#earnings-note { margin-top: .4rem; }
+.field-hint { margin-top: -.6rem; }
+#month-summary[hidden] + .workspace { margin-top: 1rem; }
 @media (max-width: 620px) {
-  .earnings {
-    grid-template-columns: 1fr;
-    padding: 0.85rem;
-  }
-  .earnings dd {
-    font-size: 1rem;
-  }
-  #account {
-    gap: 0.4rem;
-  }
-  #username {
-    max-width: 21vw;
-  }
+  .month-summary { padding: .6rem .7rem; }
+  #account { gap: .4rem; }
+  #username { max-width: 21vw; }
 }
 
 /* O calendário ocupa a largura disponível quando não há projetos para resumir. */
@@ -794,12 +710,6 @@ select {
 .theme-option input { width: 1.2rem; height: 1.2rem; accent-color: var(--primary); }
 
 [data-theme='dark'] :is(#notice, .error, .danger) { color: #ffaaaa; }
-
-/* Mantém o espaçamento do calendário mesmo quando os resumos estão vazios. */
-#month-stats[hidden] + #month-earnings,
-#month-stats[hidden] + #month-earnings[hidden] + .workspace {
-  margin-top: 1.25rem;
-}
 
 /* Rótulos legíveis no computador. O telemóvel usa os mesmos tons nos pontos. */
 @media (min-width: 621px) {

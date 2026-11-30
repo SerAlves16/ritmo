@@ -7,12 +7,9 @@ import * as Crypto from 'expo-crypto';
 const origin = 'https://gestao-ritmora.vercel.app';
 const labels = { extra: 'Horas extra', vacation: 'Férias', freelance: 'Freelance' };
 const calendarThemes = { classic: 'Clássico', sticky: 'Post-its' };
-const noteColors = {
-  extra: { paper: '#FFE59A', ink: '#513700' },
-  vacation: { paper: '#D9D0FF', ink: '#3C2674' },
-  freelance: { paper: '#B8F0DD', ink: '#124638' },
-};
-const noteLabels = { extra: 'Extra', vacation: 'Férias', freelance: 'Freelance' };
+// As cores correspondem às colunas do mural Post-its na versão web.
+const paperColors = ['#AFE5F4', '#DBB7F4', '#E4F4FA', '#FFC4DF', '#FFEB9E', '#C6EDAC', '#D8E7FF'];
+const paperInk = '#272137';
 const dateString = d => d.toISOString().slice(0, 10);
 const now = new Date();
 const today = dateString(new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())));
@@ -187,16 +184,28 @@ function Ritmora() {
   const vacation = uniqueDays('vacation'), freelance = uniqueDays('freelance');
   const projects = new Map();
   let freelanceCents = 0;
+  let hasFreelancePay = false;
+  let knownFreelancePay = false;
+  let missingFreelancePay = false;
   for (const entry of monthEntries.filter(item => item.kind === 'freelance')) {
     const start = Math.max(Date.parse(from), Date.parse(entry.start));
     const end = Math.min(Date.parse(to), Date.parse(entry.end));
     const days = projects.get(entry.project || 'Sem projeto') ?? new Set();
     for (let stamp = start; stamp <= end; stamp += dayMs) days.add(stamp);
     projects.set(entry.project || 'Sem projeto', days);
-    freelanceCents += entry.amount_cents != null
-      ? (entry.start >= from ? entry.amount_cents : 0) : ((end - start) / dayMs + 1) * (entry.daily_rate_cents ?? 0);
+    // Um preço fixo conta no mês de início e uma diária acompanha os dias do mês.
+    if (entry.amount_cents != null && entry.start < from) continue;
+    hasFreelancePay = true;
+    if (entry.amount_cents != null || entry.daily_rate_cents != null) {
+      knownFreelancePay = true;
+      freelanceCents += entry.amount_cents ?? ((end - start) / dayMs + 1) * entry.daily_rate_cents;
+    } else {
+      missingFreelancePay = true;
+    }
   }
-  const extraCents = Math.round(minutes * (user?.overtime_rate_cents ?? 0) / 60);
+  const knownExtraPay = minutes > 0 && user?.overtime_rate_cents != null;
+  const extraCents = knownExtraPay ? Math.round(minutes * user.overtime_rate_cents / 60) : 0;
+  const pay = value => money.format(value / 100);
   const field = (label, value, onChangeText, props = {}) => <View style={styles.field}>
     <Text style={{ color: p.text, fontWeight: '600' }}>{label}</Text>
     <TextInput accessibilityLabel={label} value={value} onChangeText={onChangeText} placeholderTextColor={p.muted}
@@ -210,6 +219,10 @@ function Ritmora() {
   const card = { backgroundColor: p.surface, borderColor: p.border };
   const text = { color: p.text };
   const muted = { color: p.muted };
+  const summaryItem = (label, value, payment = false) => <View style={styles.summaryItem}>
+    <Text style={[styles.summaryLabel, muted]}>{label}</Text>
+    <Text style={[styles.summaryValue, { color: payment ? p.primary : p.text }]}>{value}</Text>
+  </View>;
   const patch = (setter, key) => value => setter(current => ({ ...current, [key]: value }));
 
   if (starting) return <Startup palette={p} />;
@@ -241,17 +254,22 @@ function Ritmora() {
         {button(register ? 'Já tenho conta' : 'Criar conta', () => { setRegister(!register); setError(''); })}
       </View> : <>
         <View style={styles.heading}><Text style={[styles.title, text, { flex: 1 }]}>Calendário de trabalho</Text>{button('Novo', () => openEntry(month === today.slice(0, 7) ? today : from), true)}</View>
-        {(minutes || vacation || freelance) ? <View style={styles.row}>
-          {minutes > 0 && <View style={[styles.metric, card]}><Text style={muted}>Horas extra</Text><Text style={[styles.metricValue, text]}>{time(minutes)}</Text></View>}
-          {vacation > 0 && <View style={[styles.metric, card]}><Text style={muted}>Férias</Text><Text style={[styles.metricValue, text]}>{vacation} dias</Text></View>}
-          {freelance > 0 && <View style={[styles.metric, card]}><Text style={muted}>Freelance</Text><Text style={[styles.metricValue, text]}>{freelance} dias</Text></View>}
+        {(minutes || vacation || freelance) ? <View style={[styles.summaryCard, card]}>
+          <View style={styles.summaryItems}>
+            {minutes > 0 && summaryItem('Horas extra', time(minutes))}
+            {vacation > 0 && summaryItem('Férias', vacation === 1 ? '1 dia' : vacation + ' dias')}
+            {freelance > 0 && summaryItem('Freelance', freelance === 1 ? '1 dia' : freelance + ' dias')}
+            {Boolean(minutes || hasFreelancePay) && summaryItem('A receber (estimativa)', knownExtraPay || knownFreelancePay ? pay(extraCents + freelanceCents) : '—', true)}
+          </View>
+          {minutes > 0 && hasFreelancePay && <View style={[styles.summaryBreakdown, { borderColor: p.border }]}>
+            <Text style={[styles.summaryLabel, muted]}>Horas extra {knownExtraPay ? pay(extraCents) : '—'}</Text>
+            <Text style={[styles.summaryLabel, muted]}>Freelance {knownFreelancePay ? pay(freelanceCents) : '—'}</Text>
+          </View>}
+          {minutes > 0 && !knownExtraPay && <Text style={[styles.summaryLabel, muted]}>Define a tarifa de hora extra no Perfil.</Text>}
+          {missingFreelancePay && <Text style={[styles.summaryLabel, muted]}>Há trabalhos freelance sem valor definido.</Text>}
         </View> : null}
-        {(minutes || freelance) ? <View style={[styles.card, card]}><Text style={muted}>A receber · estimativa</Text>
-          <Text style={[styles.metricValue, text]}>{money.format((extraCents + freelanceCents) / 100)}</Text>
-          <Text style={muted}>Horas extra {money.format(extraCents / 100)} · Freelance {money.format(freelanceCents / 100)}</Text>
-        </View> : null}
-        <View style={[styles.card, card]}>
-          <Text style={[styles.subtitle, text]}>{format.format(first)}</Text>
+        <View style={[styles.card, card, sticky && { backgroundColor: dark ? '#1A2332' : '#E7E3DA' }]}>
+          <Text style={[styles.subtitle, text, sticky && styles.paperHeading]}>{format.format(first)}</Text>
           <View style={styles.row}>
             {button('Anterior', () => move(-1))}
             {button('Hoje', () => { if (month !== today.slice(0, 7)) { setEntries([]); setMonth(today.slice(0, 7)); } })}
@@ -261,36 +279,46 @@ function Ritmora() {
           {loading && <ActivityIndicator color={p.primary} />}
           <View style={styles.grid}>
             {['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'].map(label => <Text key={label} style={[styles.week, muted]}>{label}</Text>)}
-            {Array.from({ length: (first.getUTCDay() + 6) % 7 }, (_, i) => <View key={'blank' + i} style={[styles.cell, sticky && styles.stickyCell]} />)}
+            {Array.from({ length: (first.getUTCDay() + 6) % 7 }, (_, i) => <View key={'blank' + i} style={sticky ? styles.paperSlot : styles.cell} />)}
             {Array.from({ length: last.getUTCDate() }, (_, i) => {
               const date = month + '-' + String(i + 1).padStart(2, '0');
               const records = monthEntries.filter(entry => entry.start <= date && entry.end >= date);
               const kinds = [...new Set(records.map(entry => entry.kind))];
-              const color = kinds.length === 1 ? noteColors[kinds[0]] : noteColors.extra;
-              const noteLabel = kinds.length === 1 && records.length === 1 ? noteLabels[kinds[0]] : records.length + ' reg.';
-              const highlight = sticky && records.length > 0;
-              return <Pressable key={date} accessibilityRole="button" accessibilityLabel={[date, ...kinds.map(k => labels[k])].join(', ')}
-                onPress={() => openDay(date)} style={[styles.cell, sticky && styles.stickyCell, { borderColor: date === today ? p.primary : p.border }]}>
-                <Text style={[text, date === today && { color: p.primary, fontWeight: '800' }]}>{i + 1}</Text>
-                {highlight ? <View style={[styles.note, { backgroundColor: color.paper }]}>
-                  <View style={styles.noteFold} />
-                  <Text numberOfLines={1} style={[styles.noteLabel, { color: color.ink }]}>{noteLabel}</Text>
-                </View> : <View style={styles.dots}>{kinds.map(kind => <View key={kind} style={[styles.dot, {
+              const weekday = (first.getUTCDay() + 6 + i) % 7;
+              const isToday = date === today;
+              const detail = records.find(entry => entry.project || entry.note);
+              const accessibilityLabel = [date, ...kinds.map(kind => labels[kind])].join(', ');
+              if (sticky) return <Pressable key={date} accessibilityRole="button" accessibilityLabel={accessibilityLabel}
+                onPress={() => openDay(date)} style={styles.paperSlot}>
+                <View style={[styles.paper, {
+                  backgroundColor: paperColors[weekday],
+                  borderColor: isToday ? '#204185' : 'transparent',
+                  transform: [{ rotate: i % 2 ? '.7deg' : '-.7deg' }],
+                }]}>
+                  <Text style={[styles.paperDay, isToday && styles.paperToday]}>{i + 1}</Text>
+                  {kinds.slice(0, 2).map(kind => <Text key={kind} numberOfLines={1} style={styles.paperLine}>
+                    {kind === 'extra' ? time(records.reduce((sum, entry) => sum + (entry.kind === 'extra' ? entry.minutes : 0), 0)) : kind === 'vacation' ? 'Férias' : 'Freel.'}
+                  </Text>)}
+                  {kinds.length > 2 ? <Text style={styles.paperDetail}>+{kinds.length - 2}</Text> :
+                    detail ? <Text numberOfLines={1} style={styles.paperDetail}>{detail.project || detail.note}</Text> : null}
+                </View>
+              </Pressable>;
+              return <Pressable key={date} accessibilityRole="button" accessibilityLabel={accessibilityLabel}
+                onPress={() => openDay(date)} style={[styles.cell, { borderColor: isToday ? p.primary : p.border }]}>
+                <Text style={[text, isToday && { color: p.primary, fontWeight: '800' }]}>{i + 1}</Text>
+                <View style={styles.dots}>{kinds.map(kind => <View key={kind} style={[styles.dot, {
                   backgroundColor: kind === 'extra' ? p.primary : kind === 'freelance' ? p.accent : p.text,
-                }]} />)}</View>}
+                }]} />)}</View>
               </Pressable>;
             })}
           </View>
-          <View style={styles.row}>{Object.entries(labels).map(([kind, label]) =>
-            <Text key={kind} style={muted}><Text style={{ color: sticky ? (dark ? noteColors[kind].paper : noteColors[kind].ink) : kind === 'extra' ? p.primary : kind === 'freelance' ? p.accent : p.text }}>● </Text>{label}</Text>
-          )}</View>
+          {!sticky && <View style={styles.row}>{Object.entries(labels).map(([kind, label]) =>
+            <Text key={kind} style={muted}><Text style={{ color: kind === 'extra' ? p.primary : kind === 'freelance' ? p.accent : p.text }}>● </Text>{label}</Text>
+          )}</View>}
         </View>
         {projects.size > 0 && <View style={[styles.card, card]}><Text style={[styles.subtitle, text]}>Freelance por projeto</Text>
           {[...projects].map(([project, days]) => <Text key={project} style={text}>{project} · {days.size} dias</Text>)}</View>}
       </>}
-      <Pressable accessibilityRole="link" onPress={() => task(() => Linking.openURL(origin + '/privacidade'))} style={{ paddingVertical: 8, alignItems: 'center' }}>
-        <Text style={{ color: p.primary, fontWeight: '700' }}>Política de privacidade</Text>
-      </Pressable>
     </ScrollView>
     <Modal visible={sheet} transparent animationType="fade" onRequestClose={close}>
       <SafeAreaView style={styles.overlay}>
@@ -370,6 +398,9 @@ function Ritmora() {
               setUser(await api('profile', 'PUT', { overtime_rate_cents: cents(profile.overtime), labor_rate_cents: cents(profile.labor) }));
               setProfile(null);
             }, setSheetError), true, busy)}
+            <Pressable accessibilityRole="link" onPress={() => task(() => Linking.openURL(origin + '/privacidade'), setSheetError)} style={{ paddingVertical: 8, alignItems: 'center' }}>
+              <Text style={{ color: p.primary, fontWeight: '700' }}>Política de privacidade</Text>
+            </Pressable>
             {button('Eliminar conta', () => setDeleteText(''), false, busy)}
             {button('Sair', () => task(async () => {
               await api('logout', 'POST'); await clearSession(); setProfile(null); setUser(null); setDark(false); setCalendarTheme('classic');
@@ -422,16 +453,23 @@ const styles = StyleSheet.create({
   input: { borderWidth: 1, borderRadius: 9, paddingHorizontal: 11, minHeight: 45, paddingVertical: 8, fontSize: 16 },
   button: { borderWidth: 1, borderRadius: 9, paddingHorizontal: 10, paddingVertical: 10, justifyContent: 'center' },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 },
-  metric: { flex: 1, borderWidth: 1, borderRadius: 12, padding: 9, minWidth: 78 },
-  metricValue: { fontSize: 18, fontWeight: '800' },
+  summaryCard: { borderWidth: 1, borderRadius: 13, paddingHorizontal: 11, paddingVertical: 8, gap: 5 },
+  summaryItems: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 },
+  summaryItem: { flexGrow: 1, flexBasis: 110 },
+  summaryLabel: { fontSize: 13 },
+  summaryValue: { fontSize: 16, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  summaryBreakdown: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingTop: 5, borderTopWidth: 1 },
   message: { paddingVertical: 4 },
   grid: { flexDirection: 'row', flexWrap: 'wrap' },
   week: { width: '14.28%', textAlign: 'center', paddingBottom: 8, fontSize: 12 },
   cell: { width: '14.28%', height: 48, borderWidth: .7, borderColor: 'transparent', justifyContent: 'center', alignItems: 'center', gap: 5 },
-  stickyCell: { height: 60, justifyContent: 'flex-start', paddingTop: 4, gap: 3 },
-  note: { width: '89%', minHeight: 21, paddingVertical: 3, paddingHorizontal: 1, borderRadius: 3, justifyContent: 'center', overflow: 'hidden', elevation: 2 },
-  noteLabel: { textAlign: 'center', fontSize: 9, fontWeight: '800' },
-  noteFold: { position: 'absolute', top: 0, right: 0, width: 7, height: 7, backgroundColor: '#00000022', borderBottomLeftRadius: 2 },
+  paperHeading: { alignSelf: 'flex-start', backgroundColor: '#FFEDB4', color: '#3D2E09', paddingHorizontal: 9, paddingVertical: 3, transform: [{ rotate: '-1deg' }] },
+  paperSlot: { width: '14.28%', minHeight: 57, padding: 2 },
+  paper: { flex: 1, minHeight: 53, borderWidth: 1.5, borderRadius: 2, paddingHorizontal: 2, paddingTop: 1, elevation: 2 },
+  paperDay: { alignSelf: 'flex-end', color: paperInk, fontSize: 11, fontWeight: '800', paddingHorizontal: 2 },
+  paperToday: { color: '#FFF', backgroundColor: '#204185', borderRadius: 3 },
+  paperLine: { color: paperInk, fontSize: 8.5, fontWeight: '800' },
+  paperDetail: { color: '#4A4152', fontSize: 8 },
   dots: { flexDirection: 'row', gap: 2, height: 5 },
   dot: { width: 5, height: 5, borderRadius: 3 },
   overlay: { flex: 1, justifyContent: 'flex-end', backgroundColor: '#0B122099' },

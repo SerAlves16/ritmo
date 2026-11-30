@@ -79,38 +79,24 @@
           </div>
           <button class="primary" id="add">+ Novo registo</button>
         </div>
-        <div id="month-stats" class="stats" aria-label="Totais do mês" hidden>
-          <div id="extra-metric" class="panel metric" hidden>
-            <span><b class="metric-icon extra" aria-hidden="true">◷</b>Horas extra</span
-            ><strong id="extra-total">0 h</strong>
-          </div>
-          <div id="vacation-metric" class="panel metric" hidden>
-            <span><b class="metric-icon vacation" aria-hidden="true">☀</b>Férias</span
-            ><strong id="vacation-total">0 dias</strong>
-          </div>
-          <div id="freelance-metric" class="panel metric" hidden>
-            <span><b class="metric-icon freelance" aria-hidden="true">▦</b>Freelance</span
-            ><strong id="freelance-total">0 dias</strong>
-          </div>
-        </div>
-        <section id="month-earnings" class="panel earnings" aria-labelledby="earnings-title" hidden>
-          <div>
-            <h2 id="earnings-title">A receber</h2>
-            <p id="earnings-month"></p>
-          </div>
-          <dl>
-            <div id="overtime-pay-row" hidden>
-              <dt>Horas extra</dt>
-              <dd id="overtime-pay">—</dd>
+        <section id="month-summary" class="panel month-summary" aria-label="Resumo do mês" hidden>
+          <dl class="summary-totals">
+            <div id="extra-metric" class="summary-item" hidden>
+              <dt>Horas extra</dt><dd id="extra-total">0 h</dd>
             </div>
-            <div id="freelance-pay-row" hidden>
-              <dt>Freelance</dt>
-              <dd id="freelance-pay">—</dd>
+            <div id="vacation-metric" class="summary-item" hidden>
+              <dt>Férias</dt><dd id="vacation-total">0 dias</dd>
             </div>
-            <div>
-              <dt>Total estimado</dt>
-              <dd id="total-pay">—</dd>
+            <div id="freelance-metric" class="summary-item" hidden>
+              <dt>Freelance</dt><dd id="freelance-total">0 dias</dd>
             </div>
+            <div id="month-earnings" class="summary-item summary-pay" hidden>
+              <dt>A receber <span>(estimativa)</span></dt><dd id="total-pay">—</dd>
+            </div>
+          </dl>
+          <dl id="earnings-breakdown" class="summary-breakdown" aria-label="Detalhe do valor a receber" hidden>
+            <div><dt>Horas extra</dt><dd id="overtime-pay">—</dd></div>
+            <div><dt>Freelance</dt><dd id="freelance-pay">—</dd></div>
           </dl>
           <p id="earnings-note" hidden></p>
         </section>
