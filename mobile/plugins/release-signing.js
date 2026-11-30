@@ -22,7 +22,7 @@ android {`).replace('    signingConfigs {', `    signingConfigs {
         }`).replace(release, '            signingConfig signingConfigs.release')
     .replace('    defaultConfig {', `    defaultConfig {
         externalNativeBuild {
-            cmake { arguments '-DCMAKE_OBJECT_PATH_MAX=170' }
+            cmake { arguments '-DCMAKE_OBJECT_PATH_MAX=235' }
         }`);
   return config;
 });
