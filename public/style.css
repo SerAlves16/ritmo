@@ -846,3 +846,37 @@ select {
 
 .legal-footer { display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem 1rem; }
 .account-action { display: inline-block; padding: .6rem .85rem; border-radius: .5rem; text-decoration: none; }
+
+/* Notas do calendário nos modos claro e escuro. */
+.calendar-note {
+  position: relative;
+  display: block;
+  max-width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  padding: .15rem .35rem;
+  border-radius: .2rem;
+  color: #513700;
+  background: #ffe59a;
+  box-shadow: 0 1px 3px #0f172a38;
+  font-size: .75rem;
+  font-weight: 800;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.calendar-note::after {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: .4rem;
+  height: .4rem;
+  border-bottom-left-radius: .15rem;
+  background: #0f172a22;
+  content: '';
+}
+.calendar-note.vacation { color: #3c2674; background: #d9d0ff; }
+.calendar-note.freelance { color: #124638; background: #b8f0dd; }
+@media (max-width: 620px) {
+  .day:has(.calendar-note) .markers { width: 100%; }
+  .calendar-note { width: 100%; padding-inline: .1rem; text-align: center; font-size: .6rem; }
+}

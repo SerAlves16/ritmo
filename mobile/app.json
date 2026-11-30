@@ -2,12 +2,12 @@
   "expo": {
     "name": "Ritmora: Gestão de Tempo",
     "slug": "ritmora",
-    "version": "1.0.3",
+    "version": "1.0.4",
     "icon": "./icon.png",
     "userInterfaceStyle": "automatic",
     "android": {
       "package": "gestao.ritmora.app",
-      "versionCode": 4,
+      "versionCode": 7,
       "allowBackup": false,
       "blockedPermissions": [
         "android.permission.READ_EXTERNAL_STORAGE",

@@ -6,6 +6,13 @@ import * as Crypto from 'expo-crypto';
 
 const origin = 'https://gestao-ritmora.vercel.app';
 const labels = { extra: 'Horas extra', vacation: 'Férias', freelance: 'Freelance' };
+const calendarThemes = { classic: 'Clássico', sticky: 'Post-its' };
+const noteColors = {
+  extra: { paper: '#FFE59A', ink: '#513700' },
+  vacation: { paper: '#D9D0FF', ink: '#3C2674' },
+  freelance: { paper: '#B8F0DD', ink: '#124638' },
+};
+const noteLabels = { extra: 'Extra', vacation: 'Férias', freelance: 'Freelance' };
 const dateString = d => d.toISOString().slice(0, 10);
 const now = new Date();
 const today = dateString(new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())));
@@ -55,6 +62,7 @@ function Ritmora() {
   const [auth, setAuth] = useState({ name: '', email: '', password: '' });
   const systemTheme = useColorScheme();
   const [dark, setDark] = useState(systemTheme === 'dark');
+  const [calendarTheme, setCalendarTheme] = useState('classic');
   const [month, setMonth] = useState(today.slice(0, 7));
   const [entries, setEntries] = useState([]);
   const [day, setDay] = useState(null);
@@ -111,7 +119,12 @@ function Ritmora() {
   useEffect(() => {
     let current = true;
     if (!user?.id) return;
-    SecureStore.getItemAsync('theme-' + user.id).then(value => { if (current) setDark(value === 'dark'); }).catch(() => {});
+    Promise.all([SecureStore.getItemAsync('theme-' + user.id), SecureStore.getItemAsync('calendar-theme-' + user.id)])
+      .then(([appearance, theme]) => {
+        if (!current) return;
+        setDark(appearance === 'dark');
+        setCalendarTheme(theme === 'sticky' ? 'sticky' : 'classic');
+      }).catch(() => {});
     return () => { current = false; };
   }, [user?.id]);
   useEffect(() => {
@@ -151,6 +164,10 @@ function Ritmora() {
     if (entries.some(item => item.start <= date && item.end >= date)) setDay(date);
     else openEntry(date);
   }
+  function chooseCalendarTheme(theme) {
+    setCalendarTheme(theme);
+    SecureStore.setItemAsync('calendar-theme-' + user.id, theme).catch(() => setSheetError('O tema foi aplicado, mas não ficou guardado.'));
+  }
   function clearSession() {
     cookie = null;
     return SecureStore.deleteItemAsync('ritmora-session');
@@ -189,6 +206,7 @@ function Ritmora() {
     style={[styles.button, { backgroundColor: primary ? p.primary : p.surface, borderColor: primary ? p.primary : p.border, opacity: disabled ? .55 : 1 }]}>
     <Text style={{ color: primary ? (dark ? '#0B1220' : '#FFF') : p.text, fontWeight: '700', textAlign: 'center' }}>{title}</Text>
   </Pressable>;
+  const sticky = calendarTheme === 'sticky';
   const card = { backgroundColor: p.surface, borderColor: p.border };
   const text = { color: p.text };
   const muted = { color: p.muted };
@@ -243,19 +261,28 @@ function Ritmora() {
           {loading && <ActivityIndicator color={p.primary} />}
           <View style={styles.grid}>
             {['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'].map(label => <Text key={label} style={[styles.week, muted]}>{label}</Text>)}
-            {Array.from({ length: (first.getUTCDay() + 6) % 7 }, (_, i) => <View key={'blank' + i} style={styles.cell} />)}
+            {Array.from({ length: (first.getUTCDay() + 6) % 7 }, (_, i) => <View key={'blank' + i} style={[styles.cell, sticky && styles.stickyCell]} />)}
             {Array.from({ length: last.getUTCDate() }, (_, i) => {
               const date = month + '-' + String(i + 1).padStart(2, '0');
-              const kinds = [...new Set(monthEntries.filter(entry => entry.start <= date && entry.end >= date).map(entry => entry.kind))];
+              const records = monthEntries.filter(entry => entry.start <= date && entry.end >= date);
+              const kinds = [...new Set(records.map(entry => entry.kind))];
+              const color = kinds.length === 1 ? noteColors[kinds[0]] : noteColors.extra;
+              const noteLabel = kinds.length === 1 && records.length === 1 ? noteLabels[kinds[0]] : records.length + ' reg.';
+              const highlight = sticky && records.length > 0;
               return <Pressable key={date} accessibilityRole="button" accessibilityLabel={[date, ...kinds.map(k => labels[k])].join(', ')}
-                onPress={() => openDay(date)} style={[styles.cell, { borderColor: date === today ? p.primary : p.border }]}>
+                onPress={() => openDay(date)} style={[styles.cell, sticky && styles.stickyCell, { borderColor: date === today ? p.primary : p.border }]}>
                 <Text style={[text, date === today && { color: p.primary, fontWeight: '800' }]}>{i + 1}</Text>
-                <View style={styles.dots}>{kinds.map(kind => <View key={kind} style={[styles.dot, { backgroundColor: kind === 'extra' ? p.primary : kind === 'freelance' ? p.accent : p.text }]} />)}</View>
+                {highlight ? <View style={[styles.note, { backgroundColor: color.paper }]}>
+                  <View style={styles.noteFold} />
+                  <Text numberOfLines={1} style={[styles.noteLabel, { color: color.ink }]}>{noteLabel}</Text>
+                </View> : <View style={styles.dots}>{kinds.map(kind => <View key={kind} style={[styles.dot, {
+                  backgroundColor: kind === 'extra' ? p.primary : kind === 'freelance' ? p.accent : p.text,
+                }]} />)}</View>}
               </Pressable>;
             })}
           </View>
           <View style={styles.row}>{Object.entries(labels).map(([kind, label]) =>
-            <Text key={kind} style={muted}><Text style={{ color: kind === 'extra' ? p.primary : kind === 'freelance' ? p.accent : p.text }}>● </Text>{label}</Text>
+            <Text key={kind} style={muted}><Text style={{ color: sticky ? (dark ? noteColors[kind].paper : noteColors[kind].ink) : kind === 'extra' ? p.primary : kind === 'freelance' ? p.accent : p.text }}>● </Text>{label}</Text>
           )}</View>
         </View>
         {projects.size > 0 && <View style={[styles.card, card]}><Text style={[styles.subtitle, text]}>Freelance por projeto</Text>
@@ -280,7 +307,8 @@ function Ritmora() {
             {button('Eliminar definitivamente', () => task(async () => {
               await api('profile', 'DELETE', { confirmation: deleteText, accountId: user.id });
               await clearSession();
-              await SecureStore.deleteItemAsync('theme-' + user.id).catch(() => {});
+              await Promise.all(['theme-', 'calendar-theme-'].map(key => SecureStore.deleteItemAsync(key + user.id).catch(() => {})));
+              setCalendarTheme('classic');
               setDeleteText(null); setProfile(null); setUser(null); setDark(false); setEntries([]);
             }, setSheetError), false, busy || deleteText !== 'ELIMINAR')}
           </> : monthJump !== null ? <>
@@ -326,13 +354,25 @@ function Ritmora() {
             <View style={styles.heading}><Text style={text}>Modo escuro</Text><Switch value={dark} onValueChange={value => {
               setDark(value); SecureStore.setItemAsync('theme-' + user.id, value ? 'dark' : 'light').catch(() => {});
             }} /></View>
+            <Text style={[styles.subtitle, text]}>Tema do calendário</Text>
+            <View style={styles.row}>
+              {Object.entries(calendarThemes).map(([theme, label]) => <Pressable key={theme}
+                accessibilityRole="radio" accessibilityState={{ checked: calendarTheme === theme }}
+                onPress={() => chooseCalendarTheme(theme)}
+                style={[styles.button, { borderColor: calendarTheme === theme ? p.primary : p.border, backgroundColor: p.surface }]}>
+                <Text style={{ color: p.text, fontWeight: calendarTheme === theme ? '800' : '500' }}>
+                  {calendarTheme === theme ? '✓ ' : ''}{label}
+                </Text>
+              </Pressable>)}
+            </View>
+            <Text style={muted}>O tema fica guardado neste dispositivo.</Text>
             {button('Guardar tarifas', () => task(async () => {
               setUser(await api('profile', 'PUT', { overtime_rate_cents: cents(profile.overtime), labor_rate_cents: cents(profile.labor) }));
               setProfile(null);
             }, setSheetError), true, busy)}
             {button('Eliminar conta', () => setDeleteText(''), false, busy)}
             {button('Sair', () => task(async () => {
-              await api('logout', 'POST'); await clearSession(); setProfile(null); setUser(null); setDark(false);
+              await api('logout', 'POST'); await clearSession(); setProfile(null); setUser(null); setDark(false); setCalendarTheme('classic');
             }, setSheetError), false, busy)}
           </> : <>
             {monthEntries.filter(item => day && item.start <= day && item.end >= day).map(item => <React.Fragment key={item.id}>
@@ -388,6 +428,10 @@ const styles = StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap' },
   week: { width: '14.28%', textAlign: 'center', paddingBottom: 8, fontSize: 12 },
   cell: { width: '14.28%', height: 48, borderWidth: .7, borderColor: 'transparent', justifyContent: 'center', alignItems: 'center', gap: 5 },
+  stickyCell: { height: 60, justifyContent: 'flex-start', paddingTop: 4, gap: 3 },
+  note: { width: '89%', minHeight: 21, paddingVertical: 3, paddingHorizontal: 1, borderRadius: 3, justifyContent: 'center', overflow: 'hidden', elevation: 2 },
+  noteLabel: { textAlign: 'center', fontSize: 9, fontWeight: '800' },
+  noteFold: { position: 'absolute', top: 0, right: 0, width: 7, height: 7, backgroundColor: '#00000022', borderBottomLeftRadius: 2 },
   dots: { flexDirection: 'row', gap: 2, height: 5 },
   dot: { width: 5, height: 5, borderRadius: 3 },
   overlay: { flex: 1, justifyContent: 'flex-end', backgroundColor: '#0B122099' },

@@ -57,6 +57,7 @@ function setAccount(user) {
   account = user;
   accountVersion++;
   applyTheme(readTheme(user));
+  calendarTheme.value = readCalendarTheme(user);
   $('auth').hidden = Boolean(user);
   $('dashboard').hidden = $('account').hidden = !user;
   if (user) {
@@ -228,8 +229,10 @@ function render() {
     date.setUTCDate(day);
     const value = iso(date);
     const types = new Map();
+    let recordCount = 0;
     for (const entry of entries) {
       if (entry.start > value || entry.end < value) continue;
+      recordCount++;
       types.set(entry.kind, (types.get(entry.kind) || 0) + (entry.kind === 'extra' ? entry.minutes : 1));
       if (entry.kind === 'vacation') vacation.add(value);
       if (entry.kind === 'freelance') {
@@ -248,9 +251,15 @@ function render() {
     );
     if (value === today) button.setAttribute('aria-current', 'date');
     const markers = element('span', 'markers');
-    for (const [type, total] of types) {
-      const label = type === 'extra' ? duration(total) + ' extra' : labels[type];
-      markers.append(element('span', 'day-tag ' + type, label));
+    if (calendarTheme.value === 'sticky' && recordCount) {
+      const type = types.size === 1 ? types.keys().next().value : 'extra';
+      const label = recordCount > 1 ? recordCount + ' reg.' : type === 'extra' ? 'Extra' : labels[type];
+      markers.append(element('span', 'calendar-note ' + type, label));
+    } else {
+      for (const [type, total] of types) {
+        const label = type === 'extra' ? duration(total) + ' extra' : labels[type];
+        markers.append(element('span', 'day-tag ' + type, label));
+      }
     }
     markers.setAttribute('aria-hidden', 'true');
     button.append(element('span', 'number', day), markers);
@@ -492,6 +501,21 @@ editor.oncancel = (event) => {
 // A preferência visual não depende da ligação à base de dados.
 const themeKey = user => 'ritmo:theme:' + user.id;
 const darkMode = $('dark-mode');
+const calendarTheme = $('calendar-theme');
+const calendarThemeKey = user => 'ritmora:calendar-theme:' + user.id;
+
+function readCalendarTheme(user) {
+  try {
+    return user && localStorage.getItem(calendarThemeKey(user)) === 'sticky' ? 'sticky' : 'classic';
+  } catch {
+    return 'classic';
+  }
+}
+
+calendarTheme.onchange = () => {
+  try { localStorage.setItem(calendarThemeKey(account), calendarTheme.value); } catch {}
+  render();
+};
 function readTheme(user) {
   try { return Boolean(user) && localStorage.getItem(themeKey(user)) === 'dark'; }
   catch { return false; }
@@ -599,7 +623,10 @@ deleteForm.onsubmit = async event => {
       confirmation: deleteForm.elements.confirmation.value,
       accountId: deletingAccount.id,
     });
-    try { localStorage.removeItem(themeKey(deletingAccount)); } catch {}
+    try {
+      localStorage.removeItem(themeKey(deletingAccount));
+      localStorage.removeItem(calendarThemeKey(deletingAccount));
+    } catch {}
     setAccount(null);
     mode(false);
     $('notice').textContent = 'A tua conta e os dados associados foram eliminados.';
