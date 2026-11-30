@@ -216,6 +216,8 @@ function Ritmora() {
     <Text style={{ color: primary ? (dark ? '#0B1220' : '#FFF') : p.text, fontWeight: '700', textAlign: 'center' }}>{title}</Text>
   </Pressable>;
   const sticky = calendarTheme === 'sticky';
+  const leadingDays = (first.getUTCDay() + 6) % 7;
+  const monthDays = last.getUTCDate();
   const card = { backgroundColor: p.surface, borderColor: p.border };
   const text = { color: p.text };
   const muted = { color: p.muted };
@@ -254,37 +256,29 @@ function Ritmora() {
         {button(register ? 'Já tenho conta' : 'Criar conta', () => { setRegister(!register); setError(''); })}
       </View> : <>
         <View style={styles.heading}><Text style={[styles.title, text, { flex: 1 }]}>Calendário de trabalho</Text>{button('Novo', () => openEntry(month === today.slice(0, 7) ? today : from), true)}</View>
-        {(minutes || vacation || freelance) ? <View style={[styles.summaryCard, card]}>
-          <View style={styles.summaryItems}>
-            {minutes > 0 && summaryItem('Horas extra', time(minutes))}
-            {vacation > 0 && summaryItem('Férias', vacation === 1 ? '1 dia' : vacation + ' dias')}
-            {freelance > 0 && summaryItem('Freelance', freelance === 1 ? '1 dia' : freelance + ' dias')}
-            {Boolean(minutes || hasFreelancePay) && summaryItem('A receber (estimativa)', knownExtraPay || knownFreelancePay ? pay(extraCents + freelanceCents) : '—', true)}
-          </View>
-          {minutes > 0 && hasFreelancePay && <View style={[styles.summaryBreakdown, { borderColor: p.border }]}>
-            <Text style={[styles.summaryLabel, muted]}>Horas extra {knownExtraPay ? pay(extraCents) : '—'}</Text>
-            <Text style={[styles.summaryLabel, muted]}>Freelance {knownFreelancePay ? pay(freelanceCents) : '—'}</Text>
-          </View>}
-          {minutes > 0 && !knownExtraPay && <Text style={[styles.summaryLabel, muted]}>Define a tarifa de hora extra no Perfil.</Text>}
-          {missingFreelancePay && <Text style={[styles.summaryLabel, muted]}>Há trabalhos freelance sem valor definido.</Text>}
-        </View> : null}
         <View style={[styles.card, card, sticky && { backgroundColor: dark ? '#1A2332' : '#E7E3DA' }]}>
-          <Text style={[styles.subtitle, text, sticky && styles.paperHeading]}>{format.format(first)}</Text>
+          <View style={styles.heading}>
+            <Text style={[styles.subtitle, text, sticky && styles.paperHeading]}>{format.format(first)}</Text>
+            {loading && <ActivityIndicator color={p.primary} />}
+          </View>
           <View style={styles.row}>
             {button('Anterior', () => move(-1))}
             {button('Hoje', () => { if (month !== today.slice(0, 7)) { setEntries([]); setMonth(today.slice(0, 7)); } })}
             {button('Seguinte', () => move(1))}
             {button('Escolher mês', () => { setSheetError(''); setMonthJump(month); })}
           </View>
-          {loading && <ActivityIndicator color={p.primary} />}
           <View style={styles.grid}>
             {['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'].map(label => <Text key={label} style={[styles.week, muted]}>{label}</Text>)}
-            {Array.from({ length: (first.getUTCDay() + 6) % 7 }, (_, i) => <View key={'blank' + i} style={sticky ? styles.paperSlot : styles.cell} />)}
-            {Array.from({ length: last.getUTCDate() }, (_, i) => {
+            {/* Reserva seis semanas para manter a altura ao mudar de mês. */}
+            {Array.from({ length: 6 * 7 }, (_, slot) => {
+              const i = slot - leadingDays;
+              if (i < 0 || i >= monthDays) {
+                return <View key={'blank' + slot} style={sticky ? styles.paperSlot : styles.cell} />;
+              }
               const date = month + '-' + String(i + 1).padStart(2, '0');
               const records = monthEntries.filter(entry => entry.start <= date && entry.end >= date);
               const kinds = [...new Set(records.map(entry => entry.kind))];
-              const weekday = (first.getUTCDay() + 6 + i) % 7;
+              const weekday = slot % 7;
               const isToday = date === today;
               const detail = records.find(entry => entry.project || entry.note);
               const accessibilityLabel = [date, ...kinds.map(kind => labels[kind])].join(', ');
@@ -316,6 +310,20 @@ function Ritmora() {
             <Text key={kind} style={muted}><Text style={{ color: kind === 'extra' ? p.primary : kind === 'freelance' ? p.accent : p.text }}>● </Text>{label}</Text>
           )}</View>}
         </View>
+        {(minutes || vacation || freelance) ? <View style={[styles.summaryCard, card]}>
+          <View style={styles.summaryItems}>
+            {minutes > 0 && summaryItem('Horas extra', time(minutes))}
+            {vacation > 0 && summaryItem('Férias', vacation === 1 ? '1 dia' : vacation + ' dias')}
+            {freelance > 0 && summaryItem('Freelance', freelance === 1 ? '1 dia' : freelance + ' dias')}
+            {Boolean(minutes || hasFreelancePay) && summaryItem('A receber (estimativa)', knownExtraPay || knownFreelancePay ? pay(extraCents + freelanceCents) : '—', true)}
+          </View>
+          {minutes > 0 && hasFreelancePay && <View style={[styles.summaryBreakdown, { borderColor: p.border }]}>
+            <Text style={[styles.summaryLabel, muted]}>Horas extra {knownExtraPay ? pay(extraCents) : '—'}</Text>
+            <Text style={[styles.summaryLabel, muted]}>Freelance {knownFreelancePay ? pay(freelanceCents) : '—'}</Text>
+          </View>}
+          {minutes > 0 && !knownExtraPay && <Text style={[styles.summaryLabel, muted]}>Define a tarifa de hora extra no Perfil.</Text>}
+          {missingFreelancePay && <Text style={[styles.summaryLabel, muted]}>Há trabalhos freelance sem valor definido.</Text>}
+        </View> : null}
         {projects.size > 0 && <View style={[styles.card, card]}><Text style={[styles.subtitle, text]}>Freelance por projeto</Text>
           {[...projects].map(([project, days]) => <Text key={project} style={text}>{project} · {days.size} dias</Text>)}</View>}
       </>}
@@ -464,8 +472,8 @@ const styles = StyleSheet.create({
   week: { width: '14.28%', textAlign: 'center', paddingBottom: 8, fontSize: 12 },
   cell: { width: '14.28%', height: 48, borderWidth: .7, borderColor: 'transparent', justifyContent: 'center', alignItems: 'center', gap: 5 },
   paperHeading: { alignSelf: 'flex-start', backgroundColor: '#FFEDB4', color: '#3D2E09', paddingHorizontal: 9, paddingVertical: 3, transform: [{ rotate: '-1deg' }] },
-  paperSlot: { width: '14.28%', minHeight: 57, padding: 2 },
-  paper: { flex: 1, minHeight: 53, borderWidth: 1.5, borderRadius: 2, paddingHorizontal: 2, paddingTop: 1, elevation: 2 },
+  paperSlot: { width: '14.28%', height: 57, padding: 2 },
+  paper: { flex: 1, minHeight: 53, borderWidth: 1.5, borderRadius: 2, paddingHorizontal: 2, paddingTop: 1, elevation: 2, overflow: 'hidden' },
   paperDay: { alignSelf: 'flex-end', color: paperInk, fontSize: 11, fontWeight: '800', paddingHorizontal: 2 },
   paperToday: { color: '#FFF', backgroundColor: '#204185', borderRadius: 3 },
   paperLine: { color: paperInk, fontSize: 8.5, fontWeight: '800' },
