@@ -213,6 +213,8 @@ function element(tag, className, content) {
 function render() {
   const { first, last } = bounds();
   const today = localToday();
+  const sticky = calendarTheme.value === 'sticky';
+  $('days').closest('.calendar').classList.toggle('sticky-board', sticky);
   const offset = (first.getUTCDay() + 6) % 7;
   $('month').textContent = monthFormat.format(first);
   $('prev').disabled = month === '1900-01';
@@ -230,9 +232,11 @@ function render() {
     const value = iso(date);
     const types = new Map();
     let recordCount = 0;
+    let noteDetail = '';
     for (const entry of entries) {
       if (entry.start > value || entry.end < value) continue;
       recordCount++;
+      if (sticky && !noteDetail) noteDetail = entry.project || entry.note;
       types.set(entry.kind, (types.get(entry.kind) || 0) + (entry.kind === 'extra' ? entry.minutes : 1));
       if (entry.kind === 'vacation') vacation.add(value);
       if (entry.kind === 'freelance') {
@@ -242,6 +246,7 @@ function render() {
       }
     }
     const button = element('button', 'day');
+    if (sticky) button.dataset.weekday = String((date.getUTCDay() + 6) % 7);
     button.dataset.date = value;
     button.setAttribute('aria-haspopup', 'dialog');
     button.setAttribute('aria-pressed', String(value === selected));
@@ -250,19 +255,30 @@ function render() {
       [dayFormat.format(date), ...Array.from(types.keys(), (type) => labels[type])].join(', '),
     );
     if (value === today) button.setAttribute('aria-current', 'date');
-    const markers = element('span', 'markers');
-    if (calendarTheme.value === 'sticky' && recordCount) {
-      const type = types.size === 1 ? types.keys().next().value : 'extra';
-      const label = recordCount > 1 ? recordCount + ' reg.' : type === 'extra' ? 'Extra' : labels[type];
-      markers.append(element('span', 'calendar-note ' + type, label));
+    button.append(element('span', 'number', day));
+    if (sticky) {
+      const preview = element('span', 'note-preview');
+      for (const [type, total] of Array.from(types).slice(0, 2)) {
+        const label = type === 'extra' ? duration(total) + ' extra' : labels[type];
+        const line = element('span', 'note-line', label);
+        if (type === 'freelance') line.dataset.compact = 'Freel.';
+        if (type === 'extra') line.dataset.compact = duration(total);
+        preview.append(line);
+      }
+      if (types.size > 2) preview.append(element('span', 'note-more', '+' + (types.size - 2)));
+      else if (recordCount > types.size) preview.append(element('span', 'note-more', recordCount + ' reg.'));
+      if (noteDetail) preview.append(element('span', 'note-detail', noteDetail));
+      preview.setAttribute('aria-hidden', 'true');
+      button.append(preview);
     } else {
+      const markers = element('span', 'markers');
       for (const [type, total] of types) {
         const label = type === 'extra' ? duration(total) + ' extra' : labels[type];
         markers.append(element('span', 'day-tag ' + type, label));
       }
+      markers.setAttribute('aria-hidden', 'true');
+      button.append(markers);
     }
-    markers.setAttribute('aria-hidden', 'true');
-    button.append(element('span', 'number', day), markers);
     button.onclick = () => {
       selected = value;
       const previous = $('days').querySelector('[aria-pressed=true]');

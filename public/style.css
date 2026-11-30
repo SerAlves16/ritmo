@@ -847,36 +847,104 @@ select {
 .legal-footer { display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem 1rem; }
 .account-action { display: inline-block; padding: .6rem .85rem; border-radius: .5rem; text-decoration: none; }
 
-/* Notas do calendário nos modos claro e escuro. */
-.calendar-note {
+/* Cada dia é um papel no mural. A cor identifica a coluna da semana. */
+.sticky-board {
+  --board: #e7e3da;
+  --paper-ink: #272137;
+  background: var(--board);
+}
+[data-theme='dark'] .sticky-board { --board: #1a2332; }
+.sticky-board .toolbar { padding-bottom: .6rem; }
+.sticky-board #month {
+  padding: .32rem .7rem;
+  border-radius: .1rem;
+  background: #ffedb4;
+  color: #3d2e09;
+  font-weight: 850;
+  transform: rotate(-1deg);
+}
+.sticky-board .week {
+  background: transparent;
+  padding-inline: .8rem;
+  gap: .65rem;
+}
+.sticky-board #days {
+  gap: .65rem;
+  padding: .2rem .8rem 1rem;
+}
+.sticky-board .legend { display: none; }
+.sticky-board #days .blank {
+  border: 0;
+  background: transparent;
+  min-height: 0;
+}
+.sticky-board #days .day {
   position: relative;
-  display: block;
-  max-width: 100%;
+  isolation: isolate;
   min-width: 0;
+  min-height: 0;
+  aspect-ratio: 1;
+  gap: .2rem;
+  padding: .32rem .45rem;
+  border: 0;
+  border-radius: .1rem;
+  background: var(--paper);
+  color: var(--paper-ink);
+  box-shadow: 2px 3px 5px #10182742;
   overflow: hidden;
-  padding: .15rem .35rem;
-  border-radius: .2rem;
-  color: #513700;
-  background: #ffe59a;
-  box-shadow: 0 1px 3px #0f172a38;
+  transform: rotate(var(--tilt, -.65deg));
+}
+.sticky-board #days .day:nth-child(even) { --tilt: .65deg; }
+.sticky-board .day[data-weekday='0'] { --paper: #afe5f4; }
+.sticky-board .day[data-weekday='1'] { --paper: #dbb7f4; }
+.sticky-board .day[data-weekday='2'] { --paper: #e4f4fa; }
+.sticky-board .day[data-weekday='3'] { --paper: #ffc4df; }
+.sticky-board .day[data-weekday='4'] { --paper: #ffeb9e; }
+.sticky-board .day[data-weekday='5'] { --paper: #c6edac; }
+.sticky-board .day[data-weekday='6'] { --paper: #d8e7ff; }
+.sticky-board #days .day:hover { transform: rotate(0) translateY(-2px); }
+.sticky-board #days .day[aria-pressed='true'] { outline: 2px solid var(--primary); outline-offset: 2px; }
+.sticky-board #days .day:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
+.sticky-board .day .number {
+  align-self: flex-end;
+  width: auto;
+  min-width: 1.28rem;
+  height: 1.28rem;
+  font-weight: 850;
+}
+.sticky-board .day[aria-current='date'] .number {
+  color: #fff;
+  background: #204185;
+  border-radius: .25rem;
+}
+.note-preview {
+  display: grid;
+  min-width: 0;
+  gap: .14rem;
+  text-align: left;
+  color: var(--paper-ink);
+}
+.note-line, .note-more { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.note-line { font-size: clamp(.64rem, 1.15vw, .9rem); font-weight: 700; }
+.note-line::before { content: '▪ '; }
+.note-more { font-size: .7rem; }
+.note-detail {
+  overflow: hidden;
+  color: #4a4152;
   font-size: .75rem;
-  font-weight: 800;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.calendar-note::after {
-  position: absolute;
-  top: 0;
-  right: 0;
-  width: .4rem;
-  height: .4rem;
-  border-bottom-left-radius: .15rem;
-  background: #0f172a22;
-  content: '';
-}
-.calendar-note.vacation { color: #3c2674; background: #d9d0ff; }
-.calendar-note.freelance { color: #124638; background: #b8f0dd; }
 @media (max-width: 620px) {
-  .day:has(.calendar-note) .markers { width: 100%; }
-  .calendar-note { width: 100%; padding-inline: .1rem; text-align: center; font-size: .6rem; }
+  .sticky-board .week, .sticky-board #days { gap: .27rem; padding-inline: .4rem; }
+  .sticky-board #days { padding-bottom: .75rem; }
+  .sticky-board #days .day { aspect-ratio: auto; min-height: 3.35rem; align-items: stretch; padding: .14rem .22rem; gap: .05rem; }
+  .sticky-board .day .number { height: .95rem; min-width: .95rem; font-size: .68rem; }
+  .note-preview { gap: 0; }
+  .note-line { font-size: .58rem; }
+  .note-line::before { content: none; }
+  .note-line[data-compact] { font-size: 0; }
+  .note-line[data-compact]::after { content: attr(data-compact); font-size: .58rem; }
+  .note-more { font-size: .53rem; }
+  .note-detail { display: none; }
 }
