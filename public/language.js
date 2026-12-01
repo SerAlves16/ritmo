@@ -1,5 +1,7 @@
-export const isEnglish = document.documentElement.lang === 'en-GB';
-export const locale = isEnglish ? 'en-GB' : 'pt-PT';
+import staticEnglish from './language-catalog.js';
+
+export let isEnglish = document.documentElement.lang === 'en-GB';
+export let locale = isEnglish ? 'en-GB' : 'pt-PT';
 
 const english = {
   'Horas extra': 'Overtime',
@@ -62,3 +64,59 @@ export const t = (text) => isEnglish && Object.hasOwn(english, text) ? english[t
 export const apiError = (text, status) => isEnglish && !Object.hasOwn(english, text)
   ? t(status === 503 ? 'Serviço temporariamente indisponível. Tenta novamente.' : 'Ocorreu um erro. Tenta novamente.')
   : t(text);
+
+const staticPortuguese = new Map(Object.entries(staticEnglish).map(([pt, en]) => [en.trim(), pt]));
+const runtimePortuguese = new Map(Object.entries(english).map(([pt, en]) => [en, pt]));
+const languageLink = document.querySelector('.language-switch');
+
+// Guardamos referências ao texto original antes de a app preencher os dados da conta.
+const bindings = [];
+const initialCatalog = isEnglish ? staticPortuguese : new Map(Object.keys(staticEnglish).map(pt => [pt, pt]));
+const walker = document.createTreeWalker(document.documentElement, NodeFilter.SHOW_TEXT);
+while (walker.nextNode()) {
+  const node = walker.currentNode;
+  const original = node.data;
+  const message = original.trim();
+  const pt = initialCatalog.get(message);
+  if (!pt || node.parentElement.closest('script, style')) continue;
+  const translatedPrefix = isEnglish ? staticEnglish[pt].match(/^\s*/)[0].length : 0;
+  const leading = original.match(/^\s*/)[0].slice(translatedPrefix);
+  const trailing = original.match(/\s*$/)[0];
+  bindings.push(() => { node.data = leading + (isEnglish ? staticEnglish[pt] : pt) + trailing; });
+}
+for (const element of document.querySelectorAll('[aria-label], [alt], meta[content]')) {
+  for (const attr of ['aria-label', 'alt', 'content']) {
+    const pt = initialCatalog.get(element.getAttribute(attr));
+    if (pt) bindings.push(() => element.setAttribute(attr, isEnglish ? staticEnglish[pt] : pt));
+  }
+}
+
+export function translateDisplayedMessage(message) {
+  return t(runtimePortuguese.get(message) ?? message);
+}
+
+languageLink?.addEventListener('click', event => {
+  if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+  event.preventDefault();
+  isEnglish = !isEnglish;
+  locale = isEnglish ? 'en-GB' : 'pt-PT';
+  document.documentElement.lang = locale;
+  const language = isEnglish ? 'en' : 'pt';
+  const secure = location.protocol === 'https:' ? '; Secure' : '';
+  document.cookie = 'ritmora_lang=' + language + '; Path=/; Max-Age=31536000; SameSite=Lax' + secure;
+
+  const url = new URL(location.href);
+  url.searchParams.set('lang', language);
+  history.replaceState(history.state, '', url);
+  url.searchParams.set('lang', isEnglish ? 'pt' : 'en');
+  languageLink.href = url.href;
+  languageLink.lang = isEnglish ? 'pt' : 'en';
+  languageLink.textContent = languageLink.lang.toUpperCase();
+  languageLink.title = isEnglish ? 'Português' : 'English';
+  languageLink.setAttribute('aria-label', languageLink.title);
+
+  for (const update of bindings) update();
+  const manifest = document.querySelector('link[rel="manifest"]');
+  if (manifest) manifest.href = '/manifest.webmanifest' + (isEnglish ? '?lang=en' : '');
+  document.dispatchEvent(new Event('ritmora:languagechange'));
+});

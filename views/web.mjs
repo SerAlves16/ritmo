@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 
-const english = JSON.parse(readFileSync(new URL('./en.json', import.meta.url), 'utf8'));
+import english from '../public/language-catalog.js';
 
 function localizeHtml(html, language) {
   if (language === 'pt') return html;
@@ -31,6 +31,7 @@ const files = new Map([
   ['/', ['index.html', 'text/html']],
   ['/privacidade', ['privacy.html', 'text/html']],
   ['/eliminar-conta', ['delete-account.html', 'text/html']],
+  ['/language-catalog.js', ['language-catalog.js', 'text/javascript']],
   ['/language.js', ['language.js', 'text/javascript']],
   ['/app.js', ['app.js', 'text/javascript']],
   ['/style.css', ['style.css', 'text/css']],

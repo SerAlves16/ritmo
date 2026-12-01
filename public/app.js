@@ -1,16 +1,20 @@
-import { apiError, isEnglish, locale, t } from './language.js';
+import { apiError, isEnglish, locale, t, translateDisplayedMessage } from './language.js';
 
 const $ = (id) => document.getElementById(id);
-const labels = { extra: t('Horas extra'), vacation: t('Férias'), freelance: t('Freelance') };
-const monthFormat = new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric', timeZone: 'UTC' });
-const dayFormat = new Intl.DateTimeFormat(locale, { dateStyle: 'full', timeZone: 'UTC' });
-const shortDate = new Intl.DateTimeFormat(locale, { dateStyle: 'short', timeZone: 'UTC' });
+let labels, monthFormat, dayFormat, shortDate, euro;
+function refreshFormatters() {
+  labels = { extra: t('Horas extra'), vacation: t('Férias'), freelance: t('Freelance') };
+  monthFormat = new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric', timeZone: 'UTC' });
+  dayFormat = new Intl.DateTimeFormat(locale, { dateStyle: 'full', timeZone: 'UTC' });
+  shortDate = new Intl.DateTimeFormat(locale, { dateStyle: 'short', timeZone: 'UTC' });
+  euro = new Intl.NumberFormat(locale, { style: 'currency', currency: 'EUR' });
+}
+refreshFormatters();
 const iso = (date) => date.toISOString().slice(0, 10);
 const localToday = () => {
   const now = new Date();
   return iso(new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())));
 };
-const euro = new Intl.NumberFormat(locale, { style: 'currency', currency: 'EUR' });
 const formatMoney = (cents) => euro.format(cents / 100);
 const moneyInput = (cents) => (cents == null ? '' : (cents / 100).toFixed(2).replace('.', isEnglish ? '.' : ','));
 
@@ -88,9 +92,13 @@ function mode(value) {
   $('name-field').hidden = !value;
   $('auth-form').elements.name.required = value;
   $('auth-form').elements.password.autocomplete = value ? 'new-password' : 'current-password';
-  $('auth-title').textContent = value ? t('Cria a tua conta') : t('Entra na tua conta');
-  $('auth-submit').textContent = value ? t('Criar conta') : t('Entrar');
+  renderAuthMode();
   $('auth-error').textContent = '';
+}
+
+function renderAuthMode() {
+  $('auth-title').textContent = register ? t('Cria a tua conta') : t('Entra na tua conta');
+  $('auth-submit').textContent = register ? t('Criar conta') : t('Entrar');
 }
 
 $('sign-in').onclick = () => mode(false);
@@ -177,11 +185,15 @@ function viewDate(date) {
 const picker = $('month-picker');
 const pickerMonth = $('jump-month');
 const pickerYear = $('jump-year');
-const monthName = new Intl.DateTimeFormat(locale, { month: 'long', timeZone: 'UTC' });
-for (let index = 0; index < 12; index++) {
-  const name = monthName.format(new Date(Date.UTC(2024, index, 1)));
-  pickerMonth.add(new Option(name, String(index + 1).padStart(2, '0')));
+function renderMonthOptions() {
+  const selectedMonth = pickerMonth.value;
+  const monthName = new Intl.DateTimeFormat(locale, { month: 'long', timeZone: 'UTC' });
+  pickerMonth.replaceChildren(...Array.from({ length: 12 }, (_, index) =>
+    new Option(monthName.format(new Date(Date.UTC(2024, index, 1))), String(index + 1).padStart(2, '0')),
+  ));
+  if (selectedMonth) pickerMonth.value = selectedMonth;
 }
+renderMonthOptions();
 
 function showMonthPicker(show) {
   picker.hidden = !show;
@@ -447,6 +459,13 @@ fields.kind.onchange = editorFields;
 fields.start.onchange = () => {
   if (fields.end.value < fields.start.value) fields.end.value = fields.start.value;
 };
+function renderAmountHint(entry) {
+  const rate = entry?.daily_rate_cents ?? account?.labor_rate_cents;
+  $('amount-hint').textContent =
+    rate == null
+      ? t('O valor fixo é contabilizado no mês em que o trabalho começa.')
+      : t('Em branco, aplica {rate} por dia. Um valor fixo entra no mês de início.').replace('{rate}', formatMoney(rate));
+}
 function openEditor(entry) {
   editing = entry?.id || null;
   fields.kind.value = entry?.kind || 'extra';
@@ -456,11 +475,7 @@ function openEditor(entry) {
   fields.minutes.value = (entry?.minutes || 0) % 60;
   fields.project.value = entry?.project || '';
   fields.amount.value = moneyInput(entry?.amount_cents);
-  const rate = entry?.daily_rate_cents ?? account?.labor_rate_cents;
-  $('amount-hint').textContent =
-    rate == null
-      ? t('O valor fixo é contabilizado no mês em que o trabalho começa.')
-      : t('Em branco, aplica {rate} por dia. Um valor fixo entra no mês de início.').replace('{rate}', formatMoney(rate));
+  renderAmountHint(entry);
   fields.note.value = entry?.note || '';
   $('entry-error').textContent = '';
   $('editor-title').textContent = editing ? t('Editar registo') : t('Novo registo');
@@ -672,6 +687,31 @@ if (googleResult) {
   $('notice').textContent = messages[googleResult] || messages.failed;
   history.replaceState(null, '', location.pathname);
 }
+document.addEventListener('ritmora:languagechange', () => {
+  refreshFormatters();
+  renderAuthMode();
+  renderMonthOptions();
+  if (account) {
+    // Conserva as opções que o utilizador já introduziu no seletor de mês.
+    const pendingMonth = pickerMonth.value;
+    const pendingYear = pickerYear.value;
+    render();
+    if (!picker.hidden) {
+      pickerMonth.value = pendingMonth;
+      pickerYear.value = pendingYear;
+    }
+  }
+  if (editor.open) {
+    editorFields();
+    renderAmountHint(entries.find(entry => entry.id === editing));
+    $('editor-title').textContent = editing ? t('Editar registo') : t('Novo registo');
+  }
+  for (const id of ['notice', 'auth-error', 'profile-error', 'entry-error', 'delete-account-error']) {
+    const message = $(id);
+    if (message.textContent) message.textContent = translateDisplayedMessage(message.textContent);
+  }
+});
+
 api('auth/options').then(({ google }) => { $('google-login').hidden = !google; }).catch(() => {});
 
 api('session')

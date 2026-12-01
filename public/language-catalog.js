@@ -1,4 +1,4 @@
-{
+export default {
   "Ritmora: Gestão de Tempo | Horas extra e férias": "Ritmora: Time Management | Overtime and time off",
   "Ritmora: Gestão de Tempo": "Ritmora: Time Management",
   "Organiza horas extra, férias e trabalho freelance num calendário. Acompanha os dias trabalhados e estima quanto tens a receber.": "Organise overtime, time off and freelance work in one calendar. Track workdays and estimate your earnings.",
@@ -108,4 +108,4 @@
   "Idioma": "Language",
   "Gestão de Tempo": "Time Management",
   "Calendário de trabalho para registar horas extra, férias e trabalho freelance.": "Work calendar for tracking overtime, time off and freelance work."
-}
+};
