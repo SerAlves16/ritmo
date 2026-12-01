@@ -1,28 +1,31 @@
+import { apiError, isEnglish, locale, t } from './language.js';
+
 const $ = (id) => document.getElementById(id);
-const labels = { extra: 'Horas extra', vacation: 'Férias', freelance: 'Freelance' };
-const monthFormat = new Intl.DateTimeFormat('pt-PT', { month: 'long', year: 'numeric', timeZone: 'UTC' });
-const dayFormat = new Intl.DateTimeFormat('pt-PT', { dateStyle: 'full', timeZone: 'UTC' });
+const labels = { extra: t('Horas extra'), vacation: t('Férias'), freelance: t('Freelance') };
+const monthFormat = new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric', timeZone: 'UTC' });
+const dayFormat = new Intl.DateTimeFormat(locale, { dateStyle: 'full', timeZone: 'UTC' });
+const shortDate = new Intl.DateTimeFormat(locale, { dateStyle: 'short', timeZone: 'UTC' });
 const iso = (date) => date.toISOString().slice(0, 10);
 const localToday = () => {
   const now = new Date();
   return iso(new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())));
 };
-const euro = new Intl.NumberFormat('pt-PT', { style: 'currency', currency: 'EUR' });
+const euro = new Intl.NumberFormat(locale, { style: 'currency', currency: 'EUR' });
 const formatMoney = (cents) => euro.format(cents / 100);
-const moneyInput = (cents) => (cents == null ? '' : (cents / 100).toFixed(2).replace('.', ','));
+const moneyInput = (cents) => (cents == null ? '' : (cents / 100).toFixed(2).replace('.', isEnglish ? '.' : ','));
 
 function parseMoney(raw) {
   const value = raw.trim();
   if (!value) return null;
   if (!/^\d+(?:[.,]\d{1,2})?$/.test(value))
-    throw new Error('Introduz um valor em euros com até duas casas decimais.');
+    throw new Error(t('Introduz um valor em euros com até duas casas decimais.'));
   const [whole, fraction = ''] = value.split(/[.,]/);
   const cents = Number(whole) * 100 + Number(fraction.padEnd(2, '0'));
-  if (cents > 100_000_000) throw new Error('O valor máximo é 1 000 000 €.');
+  if (cents > 100_000_000) throw new Error(t('O valor máximo é 1 000 000 €.'));
   return cents;
 }
 
-const count = (value) => `${value} ${value === 1 ? 'dia' : 'dias'}`;
+const count = (value) => `${value} ${value === 1 ? t('dia') : t('dias')}`;
 const duration = (minutes) =>
   minutes < 60 && minutes > 0
     ? `${minutes} min`
@@ -48,7 +51,8 @@ async function api(path, method = 'GET', body) {
   const data = await res.json();
   if (!res.ok) {
     if (res.status === 401 && account) setAccount(null);
-    throw new Error(typeof data === 'string' ? data : data.error || 'Ocorreu um erro. Tenta novamente.');
+    throw new Error(apiError((typeof data === 'string' ? data : data?.error) ||
+      'Ocorreu um erro. Tenta novamente.', res.status));
   }
   return data;
 }
@@ -84,8 +88,8 @@ function mode(value) {
   $('name-field').hidden = !value;
   $('auth-form').elements.name.required = value;
   $('auth-form').elements.password.autocomplete = value ? 'new-password' : 'current-password';
-  $('auth-title').textContent = value ? 'Cria a tua conta' : 'Entra na tua conta';
-  $('auth-submit').textContent = value ? 'Criar conta' : 'Entrar';
+  $('auth-title').textContent = value ? t('Cria a tua conta') : t('Entra na tua conta');
+  $('auth-submit').textContent = value ? t('Criar conta') : t('Entrar');
   $('auth-error').textContent = '';
 }
 
@@ -173,7 +177,7 @@ function viewDate(date) {
 const picker = $('month-picker');
 const pickerMonth = $('jump-month');
 const pickerYear = $('jump-year');
-const monthName = new Intl.DateTimeFormat('pt-PT', { month: 'long', timeZone: 'UTC' });
+const monthName = new Intl.DateTimeFormat(locale, { month: 'long', timeZone: 'UTC' });
 for (let index = 0; index < 12; index++) {
   const name = monthName.format(new Date(Date.UTC(2024, index, 1)));
   pickerMonth.add(new Option(name, String(index + 1).padStart(2, '0')));
@@ -259,21 +263,21 @@ function render() {
     if (sticky) {
       const preview = element('span', 'note-preview');
       for (const [type, total] of Array.from(types).slice(0, 2)) {
-        const label = type === 'extra' ? duration(total) + ' extra' : labels[type];
+        const label = type === 'extra' ? duration(total) + t(' extra') : labels[type];
         const line = element('span', 'note-line', label);
         if (type === 'freelance') line.dataset.compact = 'Freel.';
         if (type === 'extra') line.dataset.compact = duration(total);
         preview.append(line);
       }
       if (types.size > 2) preview.append(element('span', 'note-more', '+' + (types.size - 2)));
-      else if (recordCount > types.size) preview.append(element('span', 'note-more', recordCount + ' reg.'));
+      else if (recordCount > types.size) preview.append(element('span', 'note-more', recordCount + t(' reg.')));
       if (noteDetail) preview.append(element('span', 'note-detail', noteDetail));
       preview.setAttribute('aria-hidden', 'true');
       button.append(preview);
     } else {
       const markers = element('span', 'markers');
       for (const [type, total] of types) {
-        const label = type === 'extra' ? duration(total) + ' extra' : labels[type];
+        const label = type === 'extra' ? duration(total) + t(' extra') : labels[type];
         markers.append(element('span', 'day-tag ' + type, label));
       }
       markers.setAttribute('aria-hidden', 'true');
@@ -318,7 +322,7 @@ function render() {
   $('projects').replaceChildren(
     ...Array.from(projects, ([project, dates]) => {
       const row = element('li');
-      row.append(element('span', '', project || 'Sem projeto'), element('strong', '', count(dates.size)));
+      row.append(element('span', '', project || t('Sem projeto')), element('strong', '', count(dates.size)));
       return row;
     }),
   );
@@ -359,8 +363,8 @@ function renderEarnings(first, last, extraMinutes) {
   const hasKnownPay = (extraMinutes > 0 && overtimeRate != null) || hasKnownFreelance;
   $('total-pay').textContent = unavailable || !hasKnownPay ? '—' : formatMoney(overtime + freelance);
   const notes = [];
-  if (missingOvertime) notes.push('Define o valor da hora extra no perfil para completar o total.');
-  if (missingFreelance) notes.push('Há trabalhos freelance sem valor definido.');
+  if (missingOvertime) notes.push(t('Define o valor da hora extra no perfil para completar o total.'));
+  if (missingFreelance) notes.push(t('Há trabalhos freelance sem valor definido.'));
   $('earnings-note').hidden = unavailable || !notes.length;
   $('earnings-note').textContent = notes.join(' ');
 }
@@ -376,10 +380,10 @@ function renderAgenda() {
   $('new-day-entry').disabled = loading;
   $('agenda-empty').hidden = Boolean(matches.length);
   $('agenda-empty').textContent = loading
-    ? 'A carregar registos…'
+    ? t('A carregar registos…')
     : loadFailed
-      ? 'Não foi possível carregar os registos.'
-      : 'Sem registos para este dia.';
+      ? t('Não foi possível carregar os registos.')
+      : t('Sem registos para este dia.');
   $('agenda-list').replaceChildren(
     ...matches.map((entry) => {
       const row = element('li');
@@ -387,16 +391,16 @@ function renderAgenda() {
       button.append(element('strong', entry.kind, labels[entry.kind]));
       const span =
         entry.start !== entry.end
-          ? entry.start.split('-').reverse().join('/') + ' – ' + entry.end.split('-').reverse().join('/')
+          ? shortDate.formatRange(new Date(entry.start), new Date(entry.end))
           : '';
       const price =
         entry.kind !== 'freelance'
           ? ''
           : entry.amount_cents != null
-            ? formatMoney(entry.amount_cents) + ' pelo trabalho'
+            ? formatMoney(entry.amount_cents) + t(' pelo trabalho')
             : entry.daily_rate_cents != null
-              ? formatMoney(entry.daily_rate_cents) + '/dia'
-              : 'Sem valor definido';
+              ? formatMoney(entry.daily_rate_cents) + t('/dia')
+              : t('Sem valor definido');
       const detail = [
         entry.kind === 'extra' ? duration(entry.minutes) : '',
         entry.project,
@@ -434,7 +438,7 @@ function editorFields() {
   const extra = fields.kind.value === 'extra';
   $('duration').hidden = !extra;
   $('end-field').hidden = extra;
-  $('start-label').textContent = extra ? 'Data' : 'De';
+  $('start-label').textContent = extra ? t('Data') : t('De');
   fields.end.required = !extra;
   const freelance = fields.kind.value === 'freelance';
   $('project-field').hidden = $('amount-field').hidden = $('amount-hint').hidden = !freelance;
@@ -455,11 +459,11 @@ function openEditor(entry) {
   const rate = entry?.daily_rate_cents ?? account?.labor_rate_cents;
   $('amount-hint').textContent =
     rate == null
-      ? 'O valor fixo é contabilizado no mês em que o trabalho começa.'
-      : 'Em branco, aplica ' + formatMoney(rate) + ' por dia. Um valor fixo entra no mês de início.';
+      ? t('O valor fixo é contabilizado no mês em que o trabalho começa.')
+      : t('Em branco, aplica {rate} por dia. Um valor fixo entra no mês de início.').replace('{rate}', formatMoney(rate));
   fields.note.value = entry?.note || '';
   $('entry-error').textContent = '';
-  $('editor-title').textContent = editing ? 'Editar registo' : 'Novo registo';
+  $('editor-title').textContent = editing ? t('Editar registo') : t('Novo registo');
   $('delete-entry').hidden = !editing;
   editorFields();
   editor.showModal();
@@ -512,7 +516,7 @@ form.onsubmit = (event) => {
   });
 };
 $('delete-entry').onclick = () => {
-  if (!saving && window.confirm('Eliminar este registo?')) save('DELETE');
+  if (!saving && window.confirm(t('Eliminar este registo?'))) save('DELETE');
 };
 editor.oncancel = (event) => {
   if (saving) event.preventDefault();
@@ -640,7 +644,8 @@ deleteForm.onsubmit = async event => {
   const deletingAccount = account;
   try {
     await api('profile', 'DELETE', {
-      confirmation: deleteForm.elements.confirmation.value,
+      confirmation: isEnglish && deleteForm.elements.confirmation.value === 'DELETE'
+        ? 'ELIMINAR' : deleteForm.elements.confirmation.value,
       accountId: deletingAccount.id,
     });
     try {
@@ -649,7 +654,7 @@ deleteForm.onsubmit = async event => {
     } catch {}
     setAccount(null);
     mode(false);
-    $('notice').textContent = 'A tua conta e os dados associados foram eliminados.';
+    $('notice').textContent = t('A tua conta e os dados associados foram eliminados.');
   } catch (error) {
     (deleteDialog.open ? $('delete-account-error') : $('notice')).textContent = error.message;
   } finally {
@@ -660,9 +665,9 @@ deleteForm.onsubmit = async event => {
 const googleResult = new URLSearchParams(location.search).get('google');
 if (googleResult) {
   const messages = {
-    existing: 'Já existe uma conta com esse email. Entra com a tua palavra-passe.',
-    failed: 'O início de sessão com Google foi cancelado ou falhou. Tenta novamente.',
-    unavailable: 'O início de sessão com Google está temporariamente indisponível.',
+    existing: t('Já existe uma conta com esse email. Entra com a tua palavra-passe.'),
+    failed: t('O início de sessão com Google foi cancelado ou falhou. Tenta novamente.'),
+    unavailable: t('O início de sessão com Google está temporariamente indisponível.'),
   };
   $('notice').textContent = messages[googleResult] || messages.failed;
   history.replaceState(null, '', location.pathname);

@@ -21,7 +21,7 @@ const server = createServer(async (req, res) => {
     const url = new URL(req.url, 'http://localhost');
     const route = url.pathname;
     const method = req.method;
-    if (renderWeb(route, method, res)) return;
+    if (renderWeb(url, req, res)) return;
     if (!route.startsWith('/api/')) throw error(404, 'Página indisponível.');
     if (method !== 'GET' && req.headers['sec-fetch-site'] === 'cross-site')
       throw error(403, 'Pedido recusado.');

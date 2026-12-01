@@ -5,7 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Ritmora: Gestão de Tempo | Horas extra e férias</title>
     <meta name="description" content="Organiza horas extra, férias e trabalho freelance num calendário. Acompanha os dias trabalhados e estima quanto tens a receber." />
-    <link rel="canonical" href="https://ritmo-topaz-one.vercel.app/" />
+    <link rel="canonical" href="https://gestao-ritmora.vercel.app/" />
+    <link rel="alternate" hreflang="pt-PT" href="https://gestao-ritmora.vercel.app/?lang=pt" />
+    <link rel="alternate" hreflang="en-GB" href="https://gestao-ritmora.vercel.app/?lang=en" />
     <link rel="icon" type="image/png" href="/ritmora-icon.png" />
     <link rel="apple-touch-icon" href="/ritmora-icon.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
@@ -15,8 +17,8 @@
     <meta property="og:site_name" content="Ritmora: Gestão de Tempo" />
     <meta property="og:title" content="Ritmora: Gestão de Tempo" />
     <meta property="og:description" content="Regista horas extra, férias e dias freelance. Consulta os teus totais num calendário mensal." />
-    <meta property="og:url" content="https://ritmo-topaz-one.vercel.app/" />
-    <meta property="og:image" content="https://ritmo-topaz-one.vercel.app/ritmora-social.png" />
+    <meta property="og:url" content="https://gestao-ritmora.vercel.app/" />
+    <meta property="og:image" content="https://gestao-ritmora.vercel.app/ritmora-social.png" />
     <meta property="og:image:alt" content="Logótipo Ritmora com calendário e relógio" />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="stylesheet" href="/style.css" />
@@ -27,10 +29,15 @@
       <a class="brand" href="/" aria-label="Ritmora: Gestão de Tempo">
         <img class="brand-light" src="/ritmora-light.png" alt="Ritmora: Gestão de Tempo" width="673" height="218" />
         <img class="brand-dark" src="/ritmora-dark.png" alt="" width="674" height="218" />
+        <img class="brand-icon" src="/ritmora-icon.png" alt="" width="224" height="224" />
+        <div class="brand-wordmark">Ritmora<small>Gestão de Tempo</small></div>
       </a>
-      <div id="account" hidden>
-        <span id="username"></span><button id="profile-button">Perfil</button
-        ><button id="logout">Sair</button>
+      <div class="header-actions">
+        <!-- language-switch -->
+        <div id="account" hidden>
+          <span id="username"></span><button id="profile-button">Perfil</button
+          ><button id="logout">Sair</button>
+        </div>
       </div>
     </header>
     <main>
@@ -133,10 +140,6 @@
         </div>
       </section>
     </main>
-    <footer class="legal-footer">
-      <a href="/privacidade">Política de privacidade</a>
-      <a href="/eliminar-conta">Eliminar conta</a>
-    </footer>
     <dialog id="day-dialog" class="agenda" aria-labelledby="day-title">
       <div class="toolbar">
         <h2 id="day-title"></h2>
@@ -182,14 +185,17 @@
         </label>
         <p id="profile-error" class="error" role="alert"></p>
         <button class="primary" id="save-profile">Guardar tarifas</button>
-        <button class="danger" id="open-delete-account" type="button">Eliminar conta</button>
+        <div class="profile-legal">
+          <a href="/privacidade">Política de privacidade</a>
+          <button class="danger" id="open-delete-account" type="button">Eliminar conta</button>
+        </div>
       </form>
     </dialog>
     <dialog id="delete-account-dialog" aria-labelledby="delete-account-title">
       <form id="delete-account-form">
         <div class="toolbar"><h2 id="delete-account-title">Eliminar conta</h2><button id="cancel-delete-account" type="button" aria-label="Fechar">×</button></div>
         <p>Vais eliminar permanentemente a conta <strong id="delete-account-email"></strong>, os seus registos e as suas sessões.</p>
-        <label>Escreve ELIMINAR para confirmar<input name="confirmation" required autocomplete="off" maxlength="8" /></label>
+        <label>Escreve ELIMINAR para confirmar<input name="confirmation" required autocomplete="off" maxlength="8" autocapitalize="characters" /></label>
         <p id="delete-account-error" class="error" role="alert"></p>
         <button id="confirm-delete-account" class="danger">Eliminar definitivamente</button>
       </form>
