@@ -5,13 +5,12 @@ import * as SecureStore from 'expo-secure-store';
 import * as Crypto from 'expo-crypto';
 import * as WebBrowser from 'expo-web-browser';
 import { languageKey, translatedError, translator } from './language.js';
+import { paperFor } from './postits.js';
 
 const origin = 'https://gestao-ritmora.vercel.app';
 const googleReturn = 'gestao.ritmora.app://google';
 const entryLabels = { extra: 'Horas extra', vacation: 'Férias', freelance: 'Freelance' };
 const calendarThemes = { classic: 'Clássico', sticky: 'Post-its' };
-// As cores correspondem às colunas do mural Post-its na versão web.
-const paperColors = ['#AFE5F4', '#DBB7F4', '#E4F4FA', '#FFC4DF', '#FFEB9E', '#C6EDAC', '#D8E7FF'];
 const paperInk = '#272137';
 const dateString = d => d.toISOString().slice(0, 10);
 const now = new Date();
@@ -315,16 +314,16 @@ function Ritmora() {
               const date = month + '-' + String(i + 1).padStart(2, '0');
               const records = monthEntries.filter(entry => entry.start <= date && entry.end >= date);
               const kinds = [...new Set(records.map(entry => entry.kind))];
-              const weekday = slot % 7;
+              const paper = paperFor(date);
               const isToday = date === today;
               const detail = records.find(entry => entry.project || entry.note);
               const accessibilityLabel = [formats.day.format(new Date(date)), ...kinds.map(kind => labels[kind])].join(', ');
               if (sticky) return <Pressable key={date} accessibilityRole="button" accessibilityLabel={accessibilityLabel}
                 onPress={() => openDay(date)} style={styles.paperSlot}>
                 <View style={[styles.paper, {
-                  backgroundColor: paperColors[weekday],
+                  backgroundColor: paper.color,
                   borderColor: isToday ? '#204185' : 'transparent',
-                  transform: [{ rotate: i % 2 ? '.7deg' : '-.7deg' }],
+                  transform: [{ translateX: paper.x }, { translateY: paper.y }, { rotate: paper.rotation + 'deg' }],
                 }]}>
                   <Text style={[styles.paperDay, isToday && styles.paperToday]}>{i + 1}</Text>
                   {kinds.slice(0, 2).map(kind => <Text key={kind} numberOfLines={1} style={styles.paperLine}>

@@ -1,4 +1,5 @@
 import { apiError, isEnglish, locale, t, translateDisplayedMessage } from './language.js';
+import { paperFor } from './postits.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -282,7 +283,13 @@ function render() {
       }
     }
     const button = element('button', 'day');
-    if (sticky) button.dataset.weekday = String((date.getUTCDay() + 6) % 7);
+    if (sticky) {
+      const paper = paperFor(value);
+      button.style.setProperty('--paper', paper.color);
+      button.style.setProperty('--tilt', paper.rotation + 'deg');
+      button.style.setProperty('--paper-x', paper.x + 'px');
+      button.style.setProperty('--paper-y', paper.y + 'px');
+    }
     button.dataset.date = value;
     button.setAttribute('aria-haspopup', 'dialog');
     button.setAttribute('aria-pressed', String(value === selected));
