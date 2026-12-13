@@ -1,4 +1,5 @@
-// Partilhado com a web em /postits.js. A data mantém o papel estável entre renderizações.
+// Manter a paleta e a distribuição iguais a public/postits.js.
+// A data mantém o papel estável entre renderizações.
 export const paperColors = ['#AFE5F4', '#DBB7F4', '#E4F4FA', '#FFC4DF', '#FFEB9E', '#C6EDAC', '#D8E7FF'];
 
 export function paperFor(date) {
