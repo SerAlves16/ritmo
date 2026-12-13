@@ -16,6 +16,8 @@ const english = {
   'Hoje': 'Today',
   'Seguinte': 'Next',
   'Escolher mês': 'Choose month',
+  'Ano anterior': 'Previous year',
+  'Ano seguinte': 'Next year',
   'Seg': 'Mon', 'Ter': 'Tue', 'Qua': 'Wed', 'Qui': 'Thu', 'Sex': 'Fri', 'Sáb': 'Sat', 'Dom': 'Sun',
   'Horas extra': 'Overtime',
   'Férias': 'Time off',
