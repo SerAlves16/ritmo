@@ -34,6 +34,9 @@ const files = new Map([
   ['/language-catalog.js', ['language-catalog.js', 'text/javascript']],
   ['/language.js', ['language.js', 'text/javascript']],
   ['/app.js', ['app.js', 'text/javascript']],
+  // A paleta e a distribuição dos papéis são as mesmas no Android e na web.
+  ['/postits.js', ['../mobile/postits.js', 'text/javascript']],
+  ['/google-return.js', ['google-return.js', 'text/javascript']],
   ['/style.css', ['style.css', 'text/css']],
   ['/ritmora-light.png', ['ritmora-light.png', 'image/png']],
   ['/ritmora-dark.png', ['ritmora-dark.png', 'image/png']],

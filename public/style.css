@@ -387,7 +387,12 @@ dialog {
   color: inherit;
   max-width: calc(100% - 1.5rem);
   width: 460px;
-  max-height: 95vh;
+  max-height: calc(var(--visible-height, 100dvh) - 2rem);
+  top: var(--visible-top, 0px);
+  bottom: auto;
+  margin: 1rem auto;
+  overflow-y: auto;
+  scroll-padding-block: 1rem;
   padding: 1.2rem;
   border: 1px solid var(--line);
   border-radius: 16px;
@@ -502,16 +507,25 @@ main {
 }
 .month-picker {
   display: grid;
-  grid-template-columns: minmax(110px, 1fr) minmax(78px, 0.65fr) auto;
+  grid-template-columns: 1fr;
   gap: 0.55rem;
   align-items: end;
-  background: var(--soft);
-  padding: 0.85rem 1.15rem;
-  border-top: 1px solid var(--line);
+  padding-top: 1rem;
 }
+.month-popup {
+  top: calc(var(--visible-top, 0px) + var(--visible-height, 100dvh) / 2);
+  transform: translateY(-50%);
+  margin: 0 auto;
+}
+.month-popup h2 { margin: 0; font-size: 1.2rem; }
 .month-picker button {
   padding-inline: 0.65rem;
 }
+.month-picker > label { max-width: 10rem; }
+.month-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; }
+.month-options button { min-height: 44px; text-transform: capitalize; }
+.month-options button[aria-pressed="true"] { background: var(--primary); color: #fff; }
+input, textarea { scroll-margin-block: 1rem; }
 .week {
   padding-block: 0.6rem;
   color: var(--muted);
@@ -731,8 +745,9 @@ select {
 
 .account-action { display: inline-block; padding: .6rem .85rem; border-radius: .5rem; text-decoration: none; }
 
-/* Cada dia é um papel no mural. A cor identifica a coluna da semana. */
+/* Papéis pastel iguais aos do Android, também no modo escuro. */
 .sticky-board {
+  color-scheme: only light;
   --board: #e7e3da;
   --paper-ink: #272137;
   background: var(--board);
@@ -740,6 +755,7 @@ select {
 [data-theme='dark'] .sticky-board { --board: #1a2332; }
 .sticky-board .toolbar { padding-bottom: .6rem; }
 .sticky-board #month {
+  color-scheme: only light;
   padding: .32rem .7rem;
   border-radius: .1rem;
   background: #ffedb4;
@@ -764,6 +780,7 @@ select {
   min-height: 0;
 }
 .sticky-board #days .day {
+  color-scheme: only light;
   position: relative;
   isolation: isolate;
   min-width: 0;
@@ -776,16 +793,8 @@ select {
   color: var(--paper-ink);
   box-shadow: 2px 3px 5px #10182742;
   overflow: hidden;
-  transform: rotate(var(--tilt, -.65deg));
+  transform: translate(var(--paper-x, 0px), var(--paper-y, 0px)) rotate(var(--tilt, 0deg));
 }
-.sticky-board #days .day:nth-child(even) { --tilt: .65deg; }
-.sticky-board .day[data-weekday='0'] { --paper: #afe5f4; }
-.sticky-board .day[data-weekday='1'] { --paper: #dbb7f4; }
-.sticky-board .day[data-weekday='2'] { --paper: #e4f4fa; }
-.sticky-board .day[data-weekday='3'] { --paper: #ffc4df; }
-.sticky-board .day[data-weekday='4'] { --paper: #ffeb9e; }
-.sticky-board .day[data-weekday='5'] { --paper: #c6edac; }
-.sticky-board .day[data-weekday='6'] { --paper: #d8e7ff; }
 .sticky-board #days .day:hover { transform: rotate(0) translateY(-2px); }
 .sticky-board #days .day[aria-pressed='true'] { outline: 2px solid var(--primary); outline-offset: 2px; }
 .sticky-board #days .day:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }

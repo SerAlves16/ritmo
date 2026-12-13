@@ -1,6 +1,25 @@
 import { apiError, isEnglish, locale, t, translateDisplayedMessage } from './language.js';
+import { paperFor } from './postits.js';
 
 const $ = (id) => document.getElementById(id);
+
+// O teclado touch reduz o viewport visual, mesmo quando o viewport de layout mantém a altura.
+function keepInputVisible() {
+  const viewport = window.visualViewport;
+  document.documentElement.style.setProperty('--visible-height', (viewport?.height ?? window.innerHeight) + 'px');
+  document.documentElement.style.setProperty('--visible-top', (viewport?.offsetTop ?? 0) + 'px');
+  requestAnimationFrame(() => {
+    const input = document.activeElement;
+    if (input?.matches('input:not([type=hidden]), textarea')) {
+      input.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    }
+  });
+}
+window.visualViewport?.addEventListener('resize', keepInputVisible);
+window.visualViewport?.addEventListener('scroll', keepInputVisible);
+window.addEventListener('resize', keepInputVisible);
+document.addEventListener('focusin', keepInputVisible);
+keepInputVisible();
 let labels, monthFormat, dayFormat, shortDate, euro;
 function refreshFormatters() {
   labels = { extra: t('Horas extra'), vacation: t('Férias'), freelance: t('Freelance') };
@@ -183,40 +202,42 @@ function viewDate(date) {
 }
 
 const picker = $('month-picker');
+const pickerForm = $('month-picker-form');
 const pickerMonth = $('jump-month');
 const pickerYear = $('jump-year');
 function renderMonthOptions() {
-  const selectedMonth = pickerMonth.value;
   const monthName = new Intl.DateTimeFormat(locale, { month: 'long', timeZone: 'UTC' });
-  pickerMonth.replaceChildren(...Array.from({ length: 12 }, (_, index) =>
-    new Option(monthName.format(new Date(Date.UTC(2024, index, 1))), String(index + 1).padStart(2, '0')),
-  ));
-  if (selectedMonth) pickerMonth.value = selectedMonth;
+  $('month-options').replaceChildren(...Array.from({ length: 12 }, (_, index) => {
+    const value = String(index + 1).padStart(2, '0');
+    const button = element('button', '', monthName.format(new Date(Date.UTC(2024, index, 1))));
+    button.type = 'button';
+    button.setAttribute('aria-pressed', String(value === pickerMonth.value));
+    button.onclick = () => { pickerMonth.value = value; pickerForm.requestSubmit(); };
+    return button;
+  }));
 }
 renderMonthOptions();
 
 function showMonthPicker(show) {
-  picker.hidden = !show;
   $('jump').setAttribute('aria-expanded', String(show));
   if (show) {
     [pickerYear.value, pickerMonth.value] = month.split('-');
-    pickerMonth.focus();
-  }
+    renderMonthOptions();
+    if (!picker.open) picker.showModal();
+    $('month-options').querySelector('[aria-pressed=true]')?.focus();
+  } else if (picker.open) picker.close();
 }
 
-$('jump').onclick = () => showMonthPicker(picker.hidden);
-picker.onsubmit = (event) => {
+$('jump').onclick = () => showMonthPicker(true);
+$('close-month-picker').onclick = () => showMonthPicker(false);
+picker.onclose = () => { $('jump').setAttribute('aria-expanded', 'false'); };
+pickerForm.onsubmit = (event) => {
   event.preventDefault();
   const year = Number(pickerYear.value);
   if (!Number.isInteger(year) || year < 1900 || year > 9999) return;
   showMonthPicker(false);
   $('jump').focus();
   viewDate(year + '-' + pickerMonth.value + '-01');
-};
-picker.onkeydown = (event) => {
-  if (event.key !== 'Escape') return;
-  showMonthPicker(false);
-  $('jump').focus();
 };
 
 function element(tag, className, content) {
@@ -236,7 +257,7 @@ function render() {
   $('prev').disabled = month === '1900-01';
   $('next').disabled = month === '9999-12';
   $('days').setAttribute('aria-busy', String(loading));
-  if (!picker.hidden) [pickerYear.value, pickerMonth.value] = month.split('-');
+  if (picker.open) [pickerYear.value, pickerMonth.value] = month.split('-');
   const cells = Array.from({ length: offset }, () => element('div', 'blank'));
   // Datas únicas evitam contar duas vezes registos sobrepostos.
   const vacation = new Set();
@@ -262,7 +283,13 @@ function render() {
       }
     }
     const button = element('button', 'day');
-    if (sticky) button.dataset.weekday = String((date.getUTCDay() + 6) % 7);
+    if (sticky) {
+      const paper = paperFor(value);
+      button.style.setProperty('--paper', paper.color);
+      button.style.setProperty('--tilt', paper.rotation + 'deg');
+      button.style.setProperty('--paper-x', paper.x + 'px');
+      button.style.setProperty('--paper-y', paper.y + 'px');
+    }
     button.dataset.date = value;
     button.setAttribute('aria-haspopup', 'dialog');
     button.setAttribute('aria-pressed', String(value === selected));
@@ -696,9 +723,10 @@ document.addEventListener('ritmora:languagechange', () => {
     const pendingMonth = pickerMonth.value;
     const pendingYear = pickerYear.value;
     render();
-    if (!picker.hidden) {
+    if (picker.open) {
       pickerMonth.value = pendingMonth;
       pickerYear.value = pendingYear;
+      renderMonthOptions();
     }
   }
   if (editor.open) {

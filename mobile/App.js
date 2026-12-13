@@ -1,15 +1,16 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, ActivityIndicator, Alert, Animated, Image, Linking, Modal, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, useColorScheme, View } from 'react-native';
+import { AccessibilityInfo, ActivityIndicator, Alert, Animated, Image, Keyboard, KeyboardAvoidingView, Linking, Modal, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, useColorScheme, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import * as SecureStore from 'expo-secure-store';
 import * as Crypto from 'expo-crypto';
+import * as WebBrowser from 'expo-web-browser';
 import { languageKey, translatedError, translator } from './language.js';
+import { paperFor } from './postits.js';
 
 const origin = 'https://gestao-ritmora.vercel.app';
+const googleReturn = 'gestao.ritmora.app://google';
 const entryLabels = { extra: 'Horas extra', vacation: 'Férias', freelance: 'Freelance' };
 const calendarThemes = { classic: 'Clássico', sticky: 'Post-its' };
-// As cores correspondem às colunas do mural Post-its na versão web.
-const paperColors = ['#AFE5F4', '#DBB7F4', '#E4F4FA', '#FFC4DF', '#FFEB9E', '#C6EDAC', '#D8E7FF'];
 const paperInk = '#272137';
 const dateString = d => d.toISOString().slice(0, 10);
 const now = new Date();
@@ -57,6 +58,9 @@ function Ritmora() {
   const [starting, setStarting] = useState(true);
   const [google, setGoogle] = useState(false);
   const googleVerifier = useRef(null);
+  const bodyScroll = useRef(null);
+  const sheetScroll = useRef(null);
+  const focusedInput = useRef(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [register, setRegister] = useState(false);
@@ -88,6 +92,15 @@ function Ritmora() {
   const from = dateString(first), to = dateString(last);
   const sheet = Boolean(day || draft || profile || monthJump !== null);
 
+  function revealInput() {
+    const focused = focusedInput.current;
+    focused?.scroll.current?.scrollResponderScrollNativeHandleToKeyboard(focused.target, 24, true);
+  }
+  useEffect(() => {
+    const keyboard = Keyboard.addListener('keyboardDidShow', revealInput);
+    return () => keyboard.remove();
+  }, []);
+
   useEffect(() => {
     SecureStore.getItemAsync(languageKey)
       .then(saved => setLanguage(saved === 'en' ? 'en' : 'pt'))
@@ -105,29 +118,6 @@ function Ritmora() {
   }, []);
   useEffect(() => {
     api('auth/options').then(options => setGoogle(options.googleMobile === true)).catch(() => {});
-    const subscription = Linking.addEventListener('url', async ({ url }) => {
-      if (!url.startsWith('gestao.ritmora.app://google?') || !googleVerifier.current) return;
-      const verifier = googleVerifier.current;
-      googleVerifier.current = null;
-      const params = new URLSearchParams(url.split('?')[1]);
-      const code = params.get('code');
-      if (!code) {
-        setError(params.get('error') === 'existing'
-          ? 'Já existe uma conta com esse email. Entra com palavra-passe.'
-          : 'Não foi possível entrar com Google. Tenta novamente.');
-        return;
-      }
-      setBusy(true);
-      try {
-        await api('auth/google/mobile/exchange', 'POST', { code, verifier });
-        setUser(await api('session'));
-      } catch (error) {
-        setError(error.message);
-      } finally {
-        setBusy(false);
-      }
-    });
-    return () => subscription.remove();
   }, []);
   useEffect(() => {
     let current = true;
@@ -162,8 +152,9 @@ function Ritmora() {
   function move(offset) {
     const next = new Date(first);
     next.setUTCMonth(next.getUTCMonth() + offset);
-    if (dateString(next).slice(0, 7) === month) return;
-    setEntries([]); setMonth(dateString(next).slice(0, 7));
+    const date = dateString(next);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date < '1900-01-01' || date.slice(0, 7) === month) return;
+    setEntries([]); setMonth(date.slice(0, 7));
   }
   function openEntry(date, existing) {
     setSheetError('');
@@ -229,7 +220,13 @@ function Ritmora() {
   const field = (label, value, onChangeText, props = {}) => <View style={styles.field}>
     <Text style={{ color: p.text, fontWeight: '600' }}>{label}</Text>
     <TextInput accessibilityLabel={label} value={value} onChangeText={onChangeText} placeholderTextColor={p.muted}
-      style={[styles.input, { color: p.text, backgroundColor: p.surface, borderColor: p.border }]} {...props} />
+      onFocus={event => {
+        focusedInput.current = { target: event.target, scroll: sheet ? sheetScroll : bodyScroll };
+        requestAnimationFrame(revealInput);
+      }}
+      onBlur={() => { focusedInput.current = null; }}
+      onContentSizeChange={() => requestAnimationFrame(revealInput)}
+      style={[styles.input, props.multiline && styles.notesInput, { color: p.text, backgroundColor: p.surface, borderColor: p.border }]} {...props} />
   </View>;
   const button = (title, action, primary = false, disabled = false, accessibilityLabel) => <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel} onPress={action} disabled={disabled}
     style={[styles.button, { backgroundColor: primary ? p.primary : p.surface, borderColor: primary ? p.primary : p.border, opacity: disabled ? .55 : 1 }]}>
@@ -255,7 +252,8 @@ function Ritmora() {
       {button(english ? 'PT' : 'EN', () => chooseLanguage(english ? 'pt' : 'en'), false, false, english ? 'Português' : 'English')}
       {user && button(t('Perfil'), () => { setSheetError(''); setProfile({ overtime: editMoney(user.overtime_rate_cents), labor: editMoney(user.labor_rate_cents) }); })}
     </View>
-    <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
+    <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <ScrollView ref={bodyScroll} onLayout={revealInput} contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
       {error ? <Text accessibilityRole="alert" style={[styles.message, text]}>{translatedError(language, error)}</Text> : null}
       {!user ? <View style={[styles.card, card]}>
         <Text style={[styles.title, text]}>{t('Gestão de Tempo')}</Text>
@@ -272,7 +270,24 @@ function Ritmora() {
           const verifier = Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
           googleVerifier.current = verifier;
           const challenge = await Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, verifier);
-          await Linking.openURL(origin + '/api/auth/google?mobile_challenge=' + challenge);
+          try {
+            const result = await WebBrowser.openAuthSessionAsync(
+              origin + '/api/auth/google?mobile_challenge=' + challenge, googleReturn,
+            );
+            if (result.type !== 'success') return;
+            const url = new URL(result.url);
+            if (url.protocol !== 'gestao.ritmora.app:' || url.hostname !== 'google' || !googleVerifier.current) {
+              throw Error('Não foi possível entrar com Google. Tenta novamente.');
+            }
+            const code = url.searchParams.get('code');
+            if (!code) throw Error(url.searchParams.get('error') === 'existing'
+              ? 'Já existe uma conta com esse email. Entra com palavra-passe.'
+              : 'Não foi possível entrar com Google. Tenta novamente.');
+            await api('auth/google/mobile/exchange', 'POST', { code, verifier });
+            setUser(await api('session'));
+          } finally {
+            googleVerifier.current = null;
+          }
         }), false, busy)}
         {button(register ? t('Já tenho conta') : t('Criar conta'), () => { setRegister(!register); setError(''); })}
       </View> : <>
@@ -299,16 +314,16 @@ function Ritmora() {
               const date = month + '-' + String(i + 1).padStart(2, '0');
               const records = monthEntries.filter(entry => entry.start <= date && entry.end >= date);
               const kinds = [...new Set(records.map(entry => entry.kind))];
-              const weekday = slot % 7;
+              const paper = paperFor(date);
               const isToday = date === today;
               const detail = records.find(entry => entry.project || entry.note);
               const accessibilityLabel = [formats.day.format(new Date(date)), ...kinds.map(kind => labels[kind])].join(', ');
               if (sticky) return <Pressable key={date} accessibilityRole="button" accessibilityLabel={accessibilityLabel}
                 onPress={() => openDay(date)} style={styles.paperSlot}>
                 <View style={[styles.paper, {
-                  backgroundColor: paperColors[weekday],
+                  backgroundColor: paper.color,
                   borderColor: isToday ? '#204185' : 'transparent',
-                  transform: [{ rotate: i % 2 ? '.7deg' : '-.7deg' }],
+                  transform: [{ translateX: paper.x }, { translateY: paper.y }, { rotate: paper.rotation + 'deg' }],
                 }]}>
                   <Text style={[styles.paperDay, isToday && styles.paperToday]}>{i + 1}</Text>
                   {kinds.slice(0, 2).map(kind => <Text key={kind} numberOfLines={1} style={styles.paperLine}>
@@ -349,10 +364,12 @@ function Ritmora() {
           {[...projects].map(([project, days]) => <Text key={project} style={text}>{project || t('Sem projeto')} · {dayCount(days.size)}</Text>)}</View>}
       </>}
     </ScrollView>
+    </KeyboardAvoidingView>
     <Modal visible={sheet} transparent animationType="fade" onRequestClose={close}>
       <SafeAreaView style={styles.overlay}>
+        <KeyboardAvoidingView style={[styles.keyboardSheet, monthJump !== null && styles.monthOverlay]} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
         <Pressable accessibilityLabel={t('Fechar')} onPress={close} style={StyleSheet.absoluteFill} />
-        <ScrollView style={[styles.sheet, card]} contentContainerStyle={styles.sheetContent} keyboardShouldPersistTaps="handled">
+        <ScrollView ref={sheetScroll} onLayout={revealInput} style={[styles.sheet, card, monthJump !== null && styles.monthPopup]} contentContainerStyle={styles.sheetContent} keyboardShouldPersistTaps="handled">
           <View style={styles.heading}>
             <Text style={[styles.subtitle, text]}>{deleteText !== null ? t('Eliminar conta') : monthJump !== null ? t('Escolher mês') : draft ? (draft.id ? t('Editar registo') : t('Novo registo')) : profile ? t('Perfil') : day && formats.day.format(new Date(day))}</Text>
             {button(t('Fechar'), close, false, busy)}
@@ -369,15 +386,24 @@ function Ritmora() {
               setDeleteText(null); setProfile(null); setUser(null); setDark(false); setEntries([]);
             }, setSheetError), false, busy || deleteText !== confirmationWord)}
           </> : monthJump !== null ? <>
-            {field(t('Mês (AAAA-MM)'), monthJump, setMonthJump, { maxLength: 7 })}
-            {button(t('Ir para mês'), () => {
-              if (!/^[0-9]{4}-(0[1-9]|1[0-2])$/.test(monthJump) || monthJump < '1900-01') {
-                setSheetError('Introduz um mês válido no formato AAAA-MM.');
-                return;
-              }
-              if (monthJump !== month) { setEntries([]); setMonth(monthJump); }
-              setMonthJump(null);
-            }, true)}
+            <View style={styles.heading}>
+              {button('‹', () => setMonthJump((Number(monthJump.slice(0, 4)) - 1) + monthJump.slice(4)), false, monthJump.startsWith('1900'), t('Ano anterior'))}
+              <Text style={[styles.subtitle, text]}>{monthJump.slice(0, 4)}</Text>
+              {button('›', () => setMonthJump((Number(monthJump.slice(0, 4)) + 1) + monthJump.slice(4)), false, monthJump.startsWith('9999'), t('Ano seguinte'))}
+            </View>
+            <View style={styles.monthGrid}>
+              {Array.from({ length: 12 }, (_, index) => {
+                const value = monthJump.slice(0, 4) + '-' + String(index + 1).padStart(2, '0');
+                const label = new Intl.DateTimeFormat(english ? 'en-GB' : 'pt-PT', { month: 'long', timeZone: 'UTC' }).format(new Date(value + '-01T00:00:00Z'));
+                return <Pressable key={value} accessibilityRole="button" accessibilityState={{ selected: value === month }}
+                  onPress={() => {
+                    if (value !== month) { setEntries([]); setMonth(value); }
+                    setMonthJump(null);
+                  }} style={[styles.monthOption, { backgroundColor: value === month ? p.primary : p.surface, borderColor: p.border }]}>
+                  <Text style={{ color: value === month ? '#FFF' : p.text, textAlign: 'center', textTransform: 'capitalize' }}>{label}</Text>
+                </Pressable>;
+              })}
+            </View>
           </> : draft ? <>
             <View style={styles.row}>{Object.entries(labels).map(([kind, label]) => <React.Fragment key={kind}>{button(label, () => setDraft({ ...draft, kind }), draft.kind === kind)}</React.Fragment>)}</View>
             {field(t('Data inicial (AAAA-MM-DD)'), draft.start, patch(setDraft, 'start'))}
@@ -441,6 +467,7 @@ function Ritmora() {
             {day && button(t('Novo registo'), () => openEntry(day), true)}
           </>}
         </ScrollView>
+        </KeyboardAvoidingView>
       </SafeAreaView>
     </Modal>
   </SafeAreaView>;
@@ -480,8 +507,13 @@ const styles = StyleSheet.create({
   subtitle: { fontWeight: '800', fontSize: 20 },
   field: { gap: 5 },
   input: { borderWidth: 1, borderRadius: 9, paddingHorizontal: 11, minHeight: 45, paddingVertical: 8, fontSize: 16 },
+  notesInput: { minHeight: 100, maxHeight: 160, textAlignVertical: 'top' },
   button: { borderWidth: 1, borderRadius: 9, paddingHorizontal: 10, paddingVertical: 10, justifyContent: 'center' },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 },
+  monthGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  monthOption: { width: '31%', flexGrow: 1, minHeight: 52, borderWidth: 1, borderRadius: 9, padding: 6, justifyContent: 'center' },
+  monthOverlay: { justifyContent: 'center', paddingHorizontal: 16 },
+  monthPopup: { borderRadius: 20, width: '100%', maxWidth: 460, alignSelf: 'center' },
   summaryCard: { borderWidth: 1, borderRadius: 13, paddingHorizontal: 11, paddingVertical: 8, gap: 5 },
   summaryItems: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 },
   summaryItem: { flexGrow: 1, flexBasis: 110 },
@@ -502,6 +534,7 @@ const styles = StyleSheet.create({
   dots: { flexDirection: 'row', gap: 2, height: 5 },
   dot: { width: 5, height: 5, borderRadius: 3 },
   overlay: { flex: 1, justifyContent: 'flex-end', backgroundColor: '#0B122099' },
+  keyboardSheet: { flex: 1, justifyContent: 'flex-end' },
   sheet: { flexGrow: 0, maxHeight: '92%', borderTopLeftRadius: 20, borderTopRightRadius: 20, borderWidth: 1 },
   sheetContent: { padding: 18, paddingBottom: 28, gap: 12 },
   heading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },

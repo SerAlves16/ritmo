@@ -128,14 +128,17 @@ export async function googleController({ req, res, route, url, json }) {
   }
 }
 
-// O toque no link permite regressar mesmo em navegadores que bloqueiam redirects para apps.
+// Regressa automaticamente à app; o link fica disponível se o navegador bloquear a abertura.
 function renderMobileReturn(res, suffix, clear) {
-  res.writeHead(200, {
+  res.writeHead(303, {
+    Location: mobileReturn + suffix,
     'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store',
     'Referrer-Policy': 'no-referrer', 'Set-Cookie': clear,
   });
   res.end(`<!doctype html><html lang="pt-PT"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
-    <title>Voltar ao Ritmora</title><h1>Ritmora</h1><p><a href="${mobileReturn}${suffix}">Voltar ao Ritmora</a></p></html>`);
+    <title>Voltar ao Ritmora</title><h1>Ritmora</h1><p>A voltar ao Ritmora…</p>
+    <p><a id="mobile-return" href="${mobileReturn}${suffix}">Voltar ao Ritmora</a></p>
+    <script src="/google-return.js" defer></script></html>`);
 }
 
 async function exchangeMobileSession(req, res, json) {

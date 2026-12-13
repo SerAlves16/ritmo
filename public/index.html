@@ -92,16 +92,10 @@
               <h2 id="month"></h2>
               <div class="navigation">
                 <button id="prev" aria-label="Mês anterior">‹</button><button id="today">Hoje</button
-                ><button id="jump" aria-expanded="false" aria-controls="month-picker">Escolher mês</button
+                ><button id="jump" aria-expanded="false" aria-controls="month-picker" aria-haspopup="dialog">Escolher mês</button
                 ><button id="next" aria-label="Mês seguinte">›</button>
               </div>
             </div>
-            <!-- O formulário permite saltar diretamente para um mês do histórico. -->
-            <form id="month-picker" class="month-picker" hidden>
-              <label>Mês<select id="jump-month"></select></label>
-              <label>Ano<input id="jump-year" type="number" min="1900" max="9999" step="1" required /></label>
-              <button class="primary">Ir para mês</button>
-            </form>
             <div class="week" aria-hidden="true">
               <span>Seg</span><span>Ter</span><span>Qua</span><span>Qui</span><span>Sex</span><span>Sáb</span
               ><span>Dom</span>
@@ -140,6 +134,17 @@
         </div>
       </section>
     </main>
+    <dialog id="month-picker" class="month-popup" aria-labelledby="month-picker-title">
+      <div class="toolbar">
+        <h2 id="month-picker-title">Escolher mês</h2>
+        <button id="close-month-picker" type="button">Fechar</button>
+      </div>
+      <form id="month-picker-form" class="month-picker">
+        <input id="jump-month" type="hidden" />
+        <label>Ano<input id="jump-year" type="number" min="1900" max="9999" step="1" required /></label>
+        <div id="month-options" class="month-options" role="group" aria-label="Escolher mês"></div>
+      </form>
+    </dialog>
     <dialog id="day-dialog" class="agenda" aria-labelledby="day-title">
       <div class="toolbar">
         <h2 id="day-title"></h2>

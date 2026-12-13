@@ -9,6 +9,7 @@
       "package": "gestao.ritmora.app",
       "versionCode": 11,
       "allowBackup": false,
+      "softwareKeyboardLayoutMode": "resize",
       "blockedPermissions": [
         "android.permission.READ_EXTERNAL_STORAGE",
         "android.permission.WRITE_EXTERNAL_STORAGE",
